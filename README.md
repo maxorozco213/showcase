@@ -1,59 +1,42 @@
 # Showcase
 
 ## Overview
-A dark-themed, visually elegant portfolio/distribution site for showcasing applications. Built with React + TypeScript, Tailwind CSS, and shadcn/ui components. Designed to be easily extensible — adding a new app is as simple as inserting a row in the database.
-
-## Architecture
-- **Frontend**: React 18 + TypeScript, Tailwind CSS, shadcn/ui, Framer Motion
-- **Backend**: Express.js, Drizzle ORM, PostgreSQL
-- **Routing**: wouter (client), Express (server)
-- **State**: TanStack React Query
+A dark-themed, visually elegant portfolio site for showcasing applications. Built as a static site with Astro, TypeScript, and Tailwind CSS. Adding a new app is as simple as adding an entry to `src/data/apps.ts`.
 
 ## Project Structure
 ```
-client/src/
-  pages/Home.tsx         - Main portfolio page
+src/
+  pages/index.astro         - Main portfolio page
+  pages/404.astro           - Not found page
+  layouts/BaseLayout.astro  - Shared HTML shell
   components/
-    HeroSection.tsx      - Animated hero with gradient accents
-    AppGrid.tsx          - Filterable grid of app cards with category tabs
-    AppCard.tsx          - Individual app card with accent colors
-    Footer.tsx           - Footer with social links
-shared/
-  schema.ts              - Drizzle schema for apps table
-server/
-  db.ts                  - Database connection
-  storage.ts             - Storage interface & DatabaseStorage implementation
-  seed.ts                - Seeds database with sample apps
-  routes.ts              - API routes (/api/apps)
+    HeroSection.astro       - Hero with gradient accents
+    AppGrid.astro           - Filterable grid of app cards with category tabs
+    AppCard.astro           - Individual app card with accent colors
+    Footer.astro            - Footer with social links
+  data/apps.ts              - App list
+  styles/global.css         - Tailwind layers and design tokens
+public/images/              - App screenshots
 ```
 
 ## Adding a New App
-Insert a new row into the `apps` table with:
-- `name`, `tagline`, `description`, `category`
-- `imageUrl` (path to image in client/public/images/)
+Add an object to the `apps` array in `src/data/apps.ts` with:
+- `id`, `name`, `tagline`, `description`, `category`
+- `imageUrl` (path to an image in `public/images/`)
 - `liveUrl`, `repoUrl` (optional external links)
-- `techStack` (text array of technologies)
+- `techStack` (array of technologies)
 - `accentColor` (purple, cyan, pink, green, orange, blue)
 - `featured` (boolean), `sortOrder` (integer)
 
-## Design Tokens
-- Dark theme enforced via `class="dark"` on `<html>`
-- Primary accent: violet/purple (265 85% 62%)
-- Font: Inter (sans), Playfair Display (serif), JetBrains Mono (mono)
-- Card colors use subtle elevation against deep dark backgrounds
-
 ## Running
-Requires Node.js 20+ and PostgreSQL.
+Requires Node.js 20+.
 
 ```sh
 npm install
-cp .env.example .env   # then set DATABASE_URL
-export $(grep -v '^#' .env | xargs)
-npm run db:push        # sync the Drizzle schema to PostgreSQL
-npm run dev            # full-stack dev server on http://localhost:5000
+npm run dev       # dev server
+npm run build     # static build to dist/
+npm run preview   # serve the build
 ```
-
-For production: `npm run build && npm start`.
 
 ## Secret scanning
 Commits and pushes are checked with [TruffleHog](https://github.com/trufflesecurity/trufflehog)
