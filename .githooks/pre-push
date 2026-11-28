@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+while read -r local_ref local_oid remote_ref remote_oid; do
+  [[ "$local_oid" =~ ^0+$ ]] && continue
+  python3 scripts/check-exposure.py --head "$local_oid" </dev/null
+done

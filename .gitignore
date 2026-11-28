@@ -1,0 +1,22 @@
+node_modules/
+dist/
+server/public/
+vite.config.ts.*
+*.tar.gz
+*.log
+.DS_Store
+
+# Local state and secrets
+.env
+.env.*
+!.env.example
+.local/
+.aws/
+.ssh/
+*.pem
+*.key
+*.p12
+*.pfx
+*.db
+*.db-shm
+*.db-wal
