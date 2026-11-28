@@ -14,12 +14,12 @@ const accentGradient = "from-violet-600 via-purple-500 to-fuchsia-500";
     <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-fuchsia-600/5 rounded-full blur-[128px]"></div>
   </div>
 
-  <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_transparent_0%,_hsl(var(--background))_75%)]"></div>
+  <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,hsl(var(--background))_75%)]"></div>
 
   <div class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 text-center">
     <div class="hero-enter">
       <div
-        class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-border/60 bg-card/50 backdrop-blur-sm mb-8"
+        class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-border/60 bg-card/50 backdrop-blur-xs mb-8"
         data-testid="badge-status"
       >
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -37,7 +37,7 @@ const accentGradient = "from-violet-600 via-purple-500 to-fuchsia-500";
       data-testid="text-hero-title"
     >
       <span class="text-foreground">Building </span>
-      <span class={`bg-gradient-to-r ${accentGradient} bg-clip-text text-transparent`}>
+      <span class={`bg-linear-to-r ${accentGradient} bg-clip-text text-transparent`}>
         digital
       </span>
       <br />

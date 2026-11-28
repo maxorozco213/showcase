@@ -14,13 +14,13 @@ export type ButtonVariant =
 export type ButtonSize = "default" | "sm" | "lg" | "icon";
 
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 hover-elevate active-elevate-2";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 hover-elevate active-elevate-2";
 
 const buttonVariantClasses: Record<ButtonVariant, string> = {
   default: "bg-primary text-primary-foreground border border-primary-border",
   destructive:
     "bg-destructive text-destructive-foreground border border-destructive-border",
-  outline: "border [border-color:var(--button-outline)] shadow-xs active:shadow-none",
+  outline: "border border-(--button-outline) shadow-2xs active:shadow-none",
   secondary: "border bg-secondary text-secondary-foreground border border-secondary-border",
   ghost: "border border-transparent",
 };
@@ -47,13 +47,13 @@ export function buttonClasses({
 export type BadgeVariant = "default" | "secondary" | "destructive" | "outline";
 
 const badgeBase =
-  "whitespace-nowrap inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 hover-elevate";
+  "whitespace-nowrap inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 hover-elevate";
 
 const badgeVariantClasses: Record<BadgeVariant, string> = {
-  default: "border-transparent bg-primary text-primary-foreground shadow-xs",
+  default: "border-transparent bg-primary text-primary-foreground shadow-2xs",
   secondary: "border-transparent bg-secondary text-secondary-foreground",
-  destructive: "border-transparent bg-destructive text-destructive-foreground shadow-xs",
-  outline: "border [border-color:var(--badge-outline)] shadow-xs",
+  destructive: "border-transparent bg-destructive text-destructive-foreground shadow-2xs",
+  outline: "border border-(--badge-outline) shadow-2xs",
 };
 
 export function badgeClasses({

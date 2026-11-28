@@ -50,10 +50,10 @@ const dotColor = accentDots[app.accentColor] || accentDots.purple;
             data-testid={`img-app-${app.id}`}
           />
         ) : (
-          <div class={`w-full h-full bg-gradient-to-br ${gradient} opacity-20`}></div>
+          <div class={`w-full h-full bg-linear-to-br ${gradient} opacity-20`}></div>
         )
       }
-      <div class="absolute inset-0 bg-gradient-to-t from-card via-card/40 to-transparent"></div>
+      <div class="absolute inset-0 bg-linear-to-t from-card via-card/40 to-transparent"></div>
 
       {
         app.featured && (

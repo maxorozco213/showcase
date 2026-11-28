@@ -4,7 +4,6 @@
   "exclude": ["node_modules", "dist", "**/*.test.ts"],
   "compilerOptions": {
     "noEmit": true,
-    "baseUrl": ".",
     "types": ["node", "astro/client"],
     "paths": {
       "@/*": ["./src/*"]

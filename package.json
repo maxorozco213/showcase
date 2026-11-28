@@ -4,6 +4,10 @@
   "type": "module",
   "private": true,
   "license": "MIT",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=26.13.1"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -12,14 +16,10 @@
     "check": "tsc --noEmit"
   },
   "devDependencies": {
-    "@astrojs/tailwind": "^6.0.0",
-    "@tailwindcss/typography": "^0.5.15",
-    "@types/node": "20.19.27",
-    "astro": "^5.0.0",
-    "autoprefixer": "^10.4.20",
-    "postcss": "^8.4.47",
-    "tailwindcss": "^3.4.17",
-    "tailwindcss-animate": "^1.0.7",
-    "typescript": "5.6.3"
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "26.6.11",
+    "astro": "^7.4.13",
+    "tailwindcss": "^4.3.5",
+    "typescript": "7.0.2"
   }
 }

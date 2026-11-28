@@ -1,7 +1,7 @@
 # Showcase
 
 ## Overview
-A dark-themed, visually elegant portfolio site for showcasing applications. Built as a static site with Astro, TypeScript, and Tailwind CSS. Adding a new app is as simple as adding an entry to `src/data/apps.ts`.
+A dark-themed, visually elegant portfolio site for showcasing applications. Built as a static site with Astro 7, TypeScript 7, and Tailwind CSS 4. Adding a new app is as simple as adding an entry to `src/data/apps.ts`.
 
 ## Project Structure
 ```
@@ -29,13 +29,14 @@ Add an object to the `apps` array in `src/data/apps.ts` with:
 - `featured` (boolean), `sortOrder` (integer)
 
 ## Running
-Requires Node.js 20+.
+Requires Node.js 26 LTS (see `.nvmrc`) and pnpm 12 (pinned via `packageManager`).
 
 ```sh
-npm install
-npm run dev       # dev server
-npm run build     # static build to dist/
-npm run preview   # serve the build
+pnpm install
+pnpm dev          # dev server
+pnpm build        # static build to dist/
+pnpm preview      # serve the build
+pnpm check        # typecheck
 ```
 
 ## Secret scanning
