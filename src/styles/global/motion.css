@@ -1,0 +1,93 @@
+@utility hero-enter {
+  opacity: 0;
+  transform: translateY(30px);
+  animation: reveal-up-30 0.7s ease-out forwards;
+}
+
+@utility hero-enter-sm {
+  opacity: 0;
+  transform: translateY(20px);
+  animation: reveal-up-20 0.7s ease-out forwards;
+}
+
+@utility hero-delay-1 {
+  animation-delay: 0.1s;
+}
+
+@utility hero-delay-2 {
+  animation-delay: 0.2s;
+}
+
+@utility hero-delay-3 {
+  animation-delay: 0.3s;
+}
+
+@utility scroll-indicator-bob {
+  animation: scroll-indicator-bob 2s ease-in-out infinite;
+}
+
+@layer utilities {
+  html.js .reveal-card {
+    opacity: 0;
+    transform: translateY(20px);
+    transition:
+      opacity 0.5s ease-out,
+      transform 0.5s ease-out;
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  html.js .reveal-card.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer utilities {
+  @keyframes reveal-up-30 {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes reveal-up-20 {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes scroll-indicator-bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(8px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-enter,
+    .hero-enter-sm,
+    .scroll-indicator-bob {
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
+
+    html.js .reveal-card {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+  }
+}

@@ -44,13 +44,13 @@ import { apps } from "@/data/apps";
       const root = document.querySelector("[data-app-grid]");
       if (!root) return;
 
-      const buttons = Array.from(root.querySelectorAll("[data-filter-button]"));
-      const cards = Array.from(root.querySelectorAll("[data-app-card]"));
+      const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-filter-button]"));
+      const cards = Array.from(root.querySelectorAll<HTMLElement>("[data-app-card]"));
       const emptyState = root.querySelector("[data-empty-state]");
 
       if (buttons.length === 0 || cards.length === 0) return;
 
-      const applyFilter = (category) => {
+      const applyFilter = (category: string) => {
         let visibleCount = 0;
 
         buttons.forEach((button) => {
