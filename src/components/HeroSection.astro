@@ -5,7 +5,7 @@ const accentGradient = "from-violet-600 via-purple-500 to-fuchsia-500";
 ---
 
 <section
-  class="relative min-h-[85vh] flex items-center justify-center overflow-hidden"
+  class="relative min-h-screen flex items-center justify-center overflow-hidden"
   data-testid="section-hero"
 >
   <div class="absolute inset-0 overflow-hidden">
@@ -24,12 +24,12 @@ const accentGradient = "from-violet-600 via-purple-500 to-fuchsia-500";
       )}
       data-testid="text-hero-title"
     >
-      <span class="text-foreground"> </span>
+      <span class="text-foreground">Maximilian </span>
       <span class={`bg-linear-to-r ${accentGradient} bg-clip-text text-transparent`}>
-        
+        Hawk
       </span>
       <br />
-      <span class="text-foreground"></span>
+      <span class="text-foreground">Orozco</span>
     </h1>
 
     <p
@@ -72,12 +72,4 @@ const accentGradient = "from-violet-600 via-purple-500 to-fuchsia-500";
     </div>
   </div>
 
-  <div
-    class="absolute bottom-8 left-1/2 -translate-x-1/2 scroll-indicator-bob"
-    data-testid="indicator-scroll"
-  >
-    <div class="w-6 h-10 rounded-full border-2 border-muted-foreground/30 flex justify-center pt-2">
-      <div class="w-1 h-2 rounded-full bg-muted-foreground/50"></div>
-    </div>
-  </div>
 </section>

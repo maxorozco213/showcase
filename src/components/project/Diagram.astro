@@ -1,0 +1,106 @@
+---
+/**
+ * A diagram in a project write-up. Pass either Mermaid source as `code`, or an
+ * image (SVG, PNG, ...) as `src`.
+ *
+ *   <Diagram title="Request flow" code={`flowchart LR
+ *     a[Browser] --> b[API]`} />
+ *
+ *   <Diagram src="/diagrams/cellar.svg" alt="Cellar architecture" />
+ *
+ * Mermaid is rendered in the browser and only loaded on pages that use it.
+ * Without JavaScript the Mermaid source is shown instead.
+ */
+interface Props {
+  title?: string;
+  caption?: string;
+  /** Mermaid source. */
+  code?: string;
+  /** Image URL, used when there is no Mermaid source. */
+  src?: string;
+  alt?: string;
+}
+
+const { title, caption, code, src, alt = title ?? "" } = Astro.props;
+
+if (!code && !src) {
+  throw new Error("<Diagram> needs either `code` (Mermaid) or `src` (image).");
+}
+---
+
+<figure class="my-10 rounded-md border border-border/60 bg-card overflow-hidden">
+  {
+    title && (
+      <div class="px-4 py-2.5 border-b border-border/60 text-xs font-mono uppercase tracking-wider text-muted-foreground">
+        {title}
+      </div>
+    )
+  }
+  <div class="p-4 sm:p-6 overflow-x-auto flex justify-center">
+    {
+      code ? (
+        <pre class="mermaid diagram-mermaid text-xs text-muted-foreground" data-diagram>{code.trim()}</pre>
+      ) : (
+        <img src={src} alt={alt} class="max-w-full h-auto" loading="lazy" />
+      )
+    }
+  </div>
+  {
+    caption && (
+      <figcaption class="px-4 pb-4 text-sm text-muted-foreground text-center">{caption}</figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .diagram-mermaid:not([data-processed]) {
+    white-space: pre;
+  }
+</style>
+
+<script>
+  const diagrams = Array.from(document.querySelectorAll<HTMLElement>("[data-diagram]"));
+  // Keep each diagram's Mermaid source so it can be redrawn when the theme changes.
+  const sources = new Map(diagrams.map((node) => [node, node.textContent ?? ""]));
+
+  const renderDiagrams = async () => {
+    if (diagrams.length === 0) return;
+
+    const { default: mermaid } = await import("mermaid");
+    const styles = getComputedStyle(document.documentElement);
+    // Theme tokens are stored as "H S% L%"; Mermaid expects comma-separated hsl().
+    const color = (name: string) =>
+      `hsl(${styles.getPropertyValue(name).trim().split(/\s+/).join(", ")})`;
+
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: "base",
+      fontFamily: styles.getPropertyValue("--font-sans").trim() || "sans-serif",
+      themeVariables: {
+        darkMode: document.documentElement.classList.contains("dark"),
+        background: color("--card"),
+        primaryColor: color("--secondary"),
+        primaryTextColor: color("--foreground"),
+        primaryBorderColor: color("--primary"),
+        secondaryColor: color("--muted"),
+        tertiaryColor: color("--accent"),
+        lineColor: color("--muted-foreground"),
+        textColor: color("--foreground"),
+        mainBkg: color("--secondary"),
+        clusterBkg: color("--muted"),
+        clusterBorder: color("--border"),
+        edgeLabelBackground: color("--card"),
+      },
+    });
+
+    diagrams.forEach((node) => {
+      node.removeAttribute("data-processed");
+      node.textContent = sources.get(node) ?? "";
+    });
+
+    await mermaid.run({ nodes: diagrams });
+  };
+
+  renderDiagrams();
+  document.addEventListener("themechange", renderDiagrams);
+</script>

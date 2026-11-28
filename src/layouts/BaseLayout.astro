@@ -1,5 +1,6 @@
 ---
 import "@/styles/global/index.css";
+import ThemeToggle from "@/components/ThemeToggle.astro";
 
 interface Props {
   title?: string;
@@ -33,10 +34,18 @@ const {
       rel="stylesheet"
     />
     <script is:inline>
-      document.documentElement.classList.add("js");
+      (() => {
+        const root = document.documentElement;
+        root.classList.add("js");
+        // Dark is the default; only an explicit "light" choice switches it off.
+        try {
+          if (localStorage.getItem("theme") === "light") root.classList.remove("dark");
+        } catch {}
+      })();
     </script>
   </head>
   <body>
+    <ThemeToggle />
     <slot />
   </body>
 </html>

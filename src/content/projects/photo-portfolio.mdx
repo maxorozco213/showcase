@@ -1,0 +1,43 @@
+---
+name: Photo Portfolio
+tagline: Private photo galleries with atomic publishing
+description: A server-rendered photo portfolio with authenticated albums. A Node/Sharp generator scans the photo library, builds WebP thumbnails, and publishes catalog generations atomically, so a failed run never replaces the live catalog.
+category: Web Apps
+repoUrl: https://github.com/maxorozco213/photo-portfolio
+techStack: [Astro, React, Go, PostgreSQL, Sharp, Garage S3, Nginx]
+accentColor: purple
+featured: true
+sortOrder: 2
+---
+
+## Overview
+
+A private, server-rendered photo portfolio with authenticated albums. Astro renders the site, Go protects the data, and Node with Sharp processes the photo library.
+
+Photo bytes never enter the Astro build, and a failed generation never replaces the active catalog.
+
+## Architecture
+
+<Diagram
+  title="Runtime architecture"
+  caption="Pages go through Astro; media is served straight from the Go API."
+  code={`
+flowchart LR
+  browser([Browser]) --> tunnel[Cloudflare Tunnel] --> nginx[Nginx]
+  nginx -->|pages| astro[Astro SSR]
+  nginx -->|"/media/*"| api[Go API]
+  astro --> api
+  api --> pg[(Postgres)]
+  api --> garage[(Garage S3)]
+  library[Windows photo library] --> publisher[WSL publisher] -->|SSH tunnel| api
+  imports["./imports"] --> generator[Node/Sharp generator] --> api
+`}
+/>
+
+## Highlights
+
+- Nginx routes pages to Astro and serves media directly through the Go API
+- Go authenticates every request and serves the catalog and media APIs
+- Postgres stores the catalog, generation state, and a publication lease
+- Garage S3 stores originals and generated WebP thumbnails
+- Docker logs ship to System Health Hub through Grafana Alloy

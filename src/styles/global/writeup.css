@@ -1,0 +1,130 @@
+/*
+  Typography for project write-ups rendered from MDX (see pages/projects/[id].astro).
+  Rules target direct children of .writeup, so components placed in a write-up
+  (<Diagram>, <CodeViewer>) keep their own styling.
+*/
+@layer components {
+  .writeup {
+    color: hsl(var(--foreground) / 0.85);
+    font-size: 1.0625rem;
+    line-height: 1.75;
+  }
+
+  .writeup > * + * {
+    margin-top: 1.25em;
+  }
+
+  .writeup > h2 {
+    margin-top: 2.5em;
+    margin-bottom: -0.25em;
+    scroll-margin-top: 2rem;
+    color: var(--color-foreground);
+    font-size: 1.625rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  .writeup > h3 {
+    margin-top: 2em;
+    margin-bottom: -0.5em;
+    scroll-margin-top: 2rem;
+    color: var(--color-foreground);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .writeup > h2:first-child,
+  .writeup > h3:first-child {
+    margin-top: 0;
+  }
+
+  .writeup > ul,
+  .writeup > ol {
+    padding-left: 1.25em;
+  }
+
+  .writeup > ul {
+    list-style: disc;
+  }
+
+  .writeup > ol {
+    list-style: decimal;
+  }
+
+  .writeup li + li,
+  .writeup li > ul,
+  .writeup li > ol {
+    margin-top: 0.5em;
+  }
+
+  .writeup li::marker {
+    color: var(--color-primary);
+  }
+
+  .writeup > :not(figure) a {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .writeup > :not(figure) strong {
+    color: var(--color-foreground);
+    font-weight: 600;
+  }
+
+  .writeup > :not(pre, figure) code {
+    padding: 0.15em 0.4em;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-sm);
+    background-color: hsl(var(--muted) / 0.5);
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+  }
+
+  /* Fenced code blocks (highlighted by Shiki) */
+  .writeup > pre {
+    padding: 1rem 1.25rem;
+    border: 1px solid hsl(var(--border) / 0.6);
+    border-radius: var(--radius-md);
+    overflow-x: auto;
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  .writeup > blockquote {
+    padding-left: 1em;
+    border-left: 3px solid var(--color-primary);
+    color: var(--color-muted-foreground);
+    font-style: italic;
+  }
+
+  .writeup > hr {
+    margin-block: 3em;
+    border-color: hsl(var(--border));
+  }
+
+  .writeup > img,
+  .writeup > p > img {
+    border: 1px solid hsl(var(--border) / 0.6);
+    border-radius: var(--radius-md);
+  }
+
+  .writeup > table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  .writeup > table :is(th, td) {
+    padding: 0.5em 0.75em;
+    border-bottom: 1px solid hsl(var(--border));
+    text-align: left;
+  }
+
+  .writeup > table th {
+    color: var(--color-foreground);
+    font-weight: 600;
+  }
+}

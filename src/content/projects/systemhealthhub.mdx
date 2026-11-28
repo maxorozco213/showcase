@@ -1,0 +1,25 @@
+---
+name: System Health Hub
+tagline: Self-hosted uptime, logs, and incident monitoring
+description: Monitors application availability with queued health polling, rolling 30-day uptime, searchable structured and Docker logs, incidents, and dependency update tracking. Ships with a web dashboard, an Expo mobile client, and a reusable Node sender.
+category: Web Apps
+repoUrl: https://github.com/maxorozco213/systemhealthhub
+techStack: [React, TypeScript, Express, PostgreSQL, Drizzle, Grafana Loki, Expo]
+accentColor: green
+featured: true
+sortOrder: 1
+---
+
+## Overview
+
+System Health Hub is a self-hosted monitor for application availability, health checks, logs, incidents, and notification settings. It provides a web dashboard, a small mobile client, API-key-authenticated ingestion endpoints, and a reusable Node.js sender client.
+
+A monitored application can move between localhost, a LAN address, a Docker service name, or an HTTPS hostname by changing a single sender-side connection variable.
+
+## Highlights
+
+- HTTP health polling with a single queued worker and staggered application schedules
+- Rolling 30-day uptime based on healthy and degraded checks
+- Structured logs and Docker log lines collected through Grafana Loki and Alloy, with search, level filters, time bounds, and live polling
+- Dependency update tracking for Docker images, npm, PyPI, Go modules, and GitHub Actions, with release notes on the dashboard
+- Server-side redaction of sensitive values before storage and again on reads

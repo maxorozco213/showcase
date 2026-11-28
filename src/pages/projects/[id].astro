@@ -1,0 +1,192 @@
+---
+import type { GetStaticPaths } from "astro";
+import { render } from "astro:content";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Footer from "@/components/Footer.astro";
+import CodeViewer from "@/components/project/CodeViewer.astro";
+import Diagram from "@/components/project/Diagram.astro";
+import { getProjects, type ProjectEntry } from "@/lib/projects";
+import { accentDot, accentGradient } from "@/lib/accents";
+import { buttonClasses, toTestIdSlug } from "@/lib/ui";
+
+export const getStaticPaths = (async () => {
+  const projects = await getProjects();
+  return projects.map((project) => ({ params: { id: project.id }, props: { project } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  project: ProjectEntry;
+}
+
+const { project } = Astro.props;
+const { data: app } = project;
+const { Content, headings } = await render(project);
+
+const toc = headings.filter((heading) => heading.depth === 2);
+const gradient = accentGradient(app.accentColor);
+const dotColor = accentDot(app.accentColor);
+---
+
+<BaseLayout title={`${app.name} | App Portfolio`} description={app.tagline}>
+  <div class="min-h-screen bg-background flex flex-col" data-testid={`page-project-${project.id}`}>
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20">
+      <a
+        href="/#projects"
+        class={buttonClasses({ variant: "ghost", size: "sm", className: "-ml-3 mb-10" })}
+        data-testid="link-back"
+      >
+        <svg
+          class="h-3.5 w-3.5 mr-1.5"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m12 19-7-7 7-7"></path>
+          <path d="M19 12H5"></path>
+        </svg>
+        All projects
+      </a>
+
+      <header class="max-w-3xl mb-12">
+        <div class="flex items-center gap-2 mb-4">
+          <span class={`w-2 h-2 rounded-full ${dotColor}`}></span>
+          <span
+            class="text-xs font-mono text-muted-foreground uppercase tracking-wider"
+            data-testid="text-category"
+          >
+            {app.category}
+          </span>
+        </div>
+        <h1
+          class="text-4xl sm:text-5xl font-bold tracking-tight text-foreground mb-3"
+          data-testid="text-project-name"
+        >
+          {app.name}
+        </h1>
+        <p class="text-lg sm:text-xl text-muted-foreground" data-testid="text-tagline">
+          {app.tagline}
+        </p>
+        <div class={`mt-8 h-1 w-24 rounded-full bg-linear-to-r ${gradient}`}></div>
+
+        <div class="mt-8 flex flex-wrap items-center gap-2" data-testid="list-tech">
+          {
+            app.techStack.map((tech) => (
+              <span
+                class="text-xs font-mono px-2.5 py-1 rounded-md bg-muted/50 text-muted-foreground border border-border/40"
+                data-testid={`text-tech-${toTestIdSlug(tech)}`}
+              >
+                {tech}
+              </span>
+            ))
+          }
+        </div>
+
+        {
+          (app.liveUrl || app.repoUrl) && (
+            <div class="mt-6 flex flex-wrap gap-3">
+              {app.liveUrl && (
+                <a
+                  href={app.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class={buttonClasses({ size: "sm" })}
+                  data-testid="link-live"
+                >
+                  <svg
+                    class="h-3.5 w-3.5 mr-1.5"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M15 3h6v6"></path>
+                    <path d="M10 14 21 3"></path>
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                  </svg>
+                  Live
+                </a>
+              )}
+              {app.repoUrl && (
+                <a
+                  href={app.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class={buttonClasses({ variant: app.liveUrl ? "outline" : "default", size: "sm" })}
+                  data-testid="link-repo"
+                >
+                  <svg
+                    class="h-3.5 w-3.5 mr-1.5"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.2c3.28-.36 6.73-1.61 6.73-7.3a5.67 5.67 0 0 0-1.54-3.95A5.24 5.24 0 0 0 19.1.4s-1.26-.36-4.1 1.52a14.2 14.2 0 0 0-7 0C5.16.04 3.9.4 3.9.4a5.24 5.24 0 0 0-.09 3.13 5.67 5.67 0 0 0-1.54 3.95c0 5.65 3.45 6.9 6.73 7.3a4.8 4.8 0 0 0-1 3.2v4"></path>
+                    <path d="M9 18c-4.51 2-5-2-7-2"></path>
+                  </svg>
+                  View source
+                </a>
+              )}
+            </div>
+          )
+        }
+      </header>
+
+      {
+        app.imageUrl && (
+          <img
+            src={app.imageUrl}
+            alt={app.name}
+            class="w-full max-w-3xl rounded-md border border-border/60 mb-12"
+            data-testid="img-project"
+          />
+        )
+      }
+
+      <div class="lg:grid lg:grid-cols-[minmax(0,48rem)_14rem] lg:gap-16">
+        <article class="writeup min-w-0" data-testid="section-writeup">
+          <Content components={{ CodeViewer, Diagram }} />
+        </article>
+
+        {
+          toc.length > 1 && (
+            <aside class="hidden lg:block" data-testid="section-toc">
+              <nav class="sticky top-8">
+                <p class="text-xs font-mono tracking-widest uppercase text-primary mb-3">
+                  On this page
+                </p>
+                <ul class="space-y-2 text-sm border-l border-border/60">
+                  {toc.map((heading) => (
+                    <li>
+                      <a
+                        href={`#${heading.slug}`}
+                        class="block -ml-px pl-4 border-l border-transparent text-muted-foreground hover:text-foreground hover:border-primary transition-colors"
+                      >
+                        {heading.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </aside>
+          )
+        }
+      </div>
+    </main>
+
+    <Footer />
+  </div>
+</BaseLayout>
