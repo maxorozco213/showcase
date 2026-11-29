@@ -25,42 +25,56 @@ System Health Hub runs as a single Node.js process backed by PostgreSQL. The das
   caption="Everything inside the Hub box runs in one Node.js process. The Alloy → Loki → Garage path keeps container logs for local inspection and does not feed the Hub's database."
   code={`
 flowchart LR
-  web["React web dashboard"]
-
-  subgraph monitored["Monitored applications"]
-    sender["App with Node sender client"]
-    collector["External Alloy / collector"]
+  subgraph clients["Dashboard clients"]
+    browser["Web browser<br/>(React dashboard)"]
   end
 
-  subgraph hub["System Health Hub"]
-    api["Dashboard API<br/>session auth"]
-    ingest["Ingestion endpoints<br/>API key auth"]
+  subgraph external["External applications"]
+    app["Monitored application<br/>+ sender client"]
+    collector["Optional log collector<br/>(Loki push format)"]
+  end
+
+  tunnel["Cloudflare Tunnel<br/>(optional, production)"]
+
+  subgraph hub["Hub: one Node.js / Express process, port 5000"]
+    dash["Dashboard API<br/>/api/* · session auth"]
+    ingest["Ingestor<br/>/api/ingest/* · per-app API key"]
     redact["Zod validation<br/>+ redaction"]
-    poller["Queued health poller"]
-    scheduler["Daily scheduler<br/>dependency update checks"]
-    notify["Notification queue"]
+    poller["Health poller<br/>(one queue, per-app interval)"]
+    scheduler["Scheduler + update checker<br/>(daily dependency update check)"]
+    notify["Notifier<br/>(batched email)"]
   end
 
-  pg[("PostgreSQL")]
-  registries["npm · PyPI · Go proxy<br/>GitHub · OCI registries"]
-  smtp["SMTP email"]
+  pg[("PostgreSQL<br/>applications · health checks · logs<br/>incidents · dependencies · sessions")]
 
-  web --> api
-  sender -->|logs · health · incidents · manifests| ingest
-  collector -->|Loki push| ingest
+  smtp["SMTP server"]
+  registries["Package registries + GitHub<br/>(npm, PyPI, Go proxy, OCI registries, GitHub API)"]
+
+  subgraph obs["Observability sidecars (separate log path)"]
+    containers["Docker containers<br/>labelled loki.scrape=true"]
+    alloy["Grafana Alloy<br/>(Docker socket)"]
+    loki[("Loki")]
+    garage[("Garage S3<br/>local container in dev,<br/>external in production")]
+  end
+
+  browser --> dash
+  browser -.-> tunnel -.-> dash
+
+  app -->|"logs, health, incidents,<br/>manifests"| ingest
+  collector -.->|"Loki push"| ingest
   ingest --> redact --> pg
-  api --> pg
-  poller -->|HTTP health check| sender
-  poller --> pg
-  scheduler -->|latest versions + release notes| registries
-  scheduler --> pg
-  ingest -->|error logs · incidents| notify
-  poller -->|target down| notify
+  dash <-->|"CRUD and reads<br/>(re-redacted on read)"| pg
+
+  poller -->|"HTTP GET health URL"| app
+  poller -->|"health checks, error logs"| pg
+  scheduler -->|"outbound: latest versions,<br/>release notes, repo scans"| registries
+  scheduler <-->|"current dependency versions in,<br/>update comparisons out"| pg
+
+  ingest -.->|"error logs, incidents"| notify
+  poller -.->|"down events"| notify
   notify --> smtp
 
-  subgraph retention["Local log retention · separate from the Hub"]
-    docker["Docker stdout/stderr"] --> alloy["Grafana Alloy"] --> loki[("Loki")] --> garage[("Garage S3")]
-  end
+  containers -->|"stdout/stderr"| alloy --> loki --> garage
 `}
 />
 
