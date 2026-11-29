@@ -1,10 +1,10 @@
 ---
 name: System Health Hub
 tagline: Self-hosted uptime, logs, and incident monitoring
-description: Monitors application availability with queued health polling, rolling 30-day uptime, searchable structured and Docker logs, incidents, and dependency update tracking. Ships with a web dashboard, an Expo mobile client, and a reusable Node sender.
+description: Monitors application availability with queued health polling, rolling 30-day uptime, searchable structured and Docker logs, incidents, and dependency update tracking. Ships with a web dashboard and a reusable Node sender.
 category: Web Apps
 repoUrl: https://github.com/maxorozco213/systemhealthhub
-techStack: [React, TypeScript, Express, PostgreSQL, Drizzle, Grafana Loki, Expo]
+techStack: [React, TypeScript, Express, PostgreSQL, Drizzle, Grafana Loki]
 accentColor: green
 featured: true
 sortOrder: 1
@@ -12,9 +12,57 @@ sortOrder: 1
 
 ## Overview
 
-System Health Hub is a self-hosted monitor for application availability, health checks, logs, incidents, and notification settings. It provides a web dashboard, a small mobile client, API-key-authenticated ingestion endpoints, and a reusable Node.js sender client.
+System Health Hub is a self-hosted monitor for application availability, health checks, logs, incidents, and notification settings. It provides a web dashboard, API-key-authenticated ingestion endpoints, and a reusable Node.js sender client.
 
 A monitored application can move between localhost, a LAN address, a Docker service name, or an HTTPS hostname by changing a single sender-side connection variable.
+
+## Architecture
+
+System Health Hub runs as a single Node.js process backed by PostgreSQL. The dashboard signs in with a session, while monitored applications send telemetry to separate ingestion endpoints using a per-application API key, so they never need a browser login or a shared network with the Hub.
+
+<Diagram
+  title="System overview"
+  caption="Everything inside the Hub box runs in one Node.js process. The Alloy → Loki → Garage path keeps container logs for local inspection and does not feed the Hub's database."
+  code={`
+flowchart LR
+  web["React web dashboard"]
+
+  subgraph monitored["Monitored applications"]
+    sender["App with Node sender client"]
+    collector["External Alloy / collector"]
+  end
+
+  subgraph hub["System Health Hub"]
+    api["Dashboard API<br/>session auth"]
+    ingest["Ingestion endpoints<br/>API key auth"]
+    redact["Zod validation<br/>+ redaction"]
+    poller["Queued health poller"]
+    scheduler["Daily scheduler<br/>dependency update checks"]
+    notify["Notification queue"]
+  end
+
+  pg[("PostgreSQL")]
+  registries["npm · PyPI · Go proxy<br/>GitHub · OCI registries"]
+  smtp["SMTP email"]
+
+  web --> api
+  sender -->|logs · health · incidents · manifests| ingest
+  collector -->|Loki push| ingest
+  ingest --> redact --> pg
+  api --> pg
+  poller -->|HTTP health check| sender
+  poller --> pg
+  scheduler -->|latest versions + release notes| registries
+  scheduler --> pg
+  ingest -->|error logs · incidents| notify
+  poller -->|target down| notify
+  notify --> smtp
+
+  subgraph retention["Local log retention · separate from the Hub"]
+    docker["Docker stdout/stderr"] --> alloy["Grafana Alloy"] --> loki[("Loki")] --> garage[("Garage S3")]
+  end
+`}
+/>
 
 ## Highlights
 

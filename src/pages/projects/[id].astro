@@ -29,7 +29,7 @@ const dotColor = accentDot(app.accentColor);
 
 <BaseLayout title={`${app.name} | App Portfolio`} description={app.tagline}>
   <div class="min-h-screen bg-background flex flex-col" data-testid={`page-project-${project.id}`}>
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20">
+    <main class="flex-1 max-w-7xl 2xl:max-w-[96rem] w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20">
       <a
         href="/#projects"
         class={buttonClasses({ variant: "ghost", size: "sm", className: "-ml-3 mb-10" })}
@@ -156,7 +156,7 @@ const dotColor = accentDot(app.accentColor);
         )
       }
 
-      <div class="lg:grid lg:grid-cols-[minmax(0,48rem)_14rem] lg:gap-16">
+      <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-12">
         <article class="writeup min-w-0" data-testid="section-writeup">
           <Content components={{ CodeViewer, Diagram }} />
         </article>
