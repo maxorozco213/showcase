@@ -3,10 +3,14 @@
  * Everything is scoped under .skylines.
  *
  * Layer classes used in the drawings:
- *   .solid   filled with the page background, so it hides what is behind it
+ *   .solid   filled with the page background, so it hides what is behind it.
+ *            Filled layers fade with stroke-opacity rather than opacity, so the
+ *            fill stays opaque and nothing behind shows through.
  *   .far     distant scenery, drawn faintest
  *   .back    the faint back row of towers
- *   .mid     the near hills
+ *   .hills   the Hollywood Hills, between the far mountains and the near hill
+ *   .mid     the near hill
+ *   .sign    the Hollywood Sign's lettering
  *   .detail  thin lines: floors, windows, ribs, ridges
  *   .rainier and .snow, for Mount Rainier and its snowcap
  */
@@ -21,7 +25,9 @@
   --far-opacity: 0.6;
   --rainier-opacity: 0.75;
   --back-opacity: 0.7;
+  --hills-opacity: 0.75;
   --detail-opacity: 0.7;
+  --sign-opacity: 0.9;
   --snow-fill: 0.14;
   height: auto;
   opacity: var(--skyline-opacity);
@@ -32,7 +38,9 @@
   --far-opacity: 0.45;
   --rainier-opacity: 0.6;
   --back-opacity: 0.55;
+  --hills-opacity: 0.6;
   --detail-opacity: 0.55;
+  --sign-opacity: 0.8;
   --snow-fill: 0.22;
 }
 
@@ -47,11 +55,24 @@
 
 .skylines .back {
   stroke-width: 1;
-  opacity: var(--back-opacity);
+  stroke-opacity: var(--back-opacity);
+}
+
+.skylines .hills {
+  stroke-opacity: var(--hills-opacity);
 }
 
 .skylines .mid {
-  opacity: 0.8;
+  stroke-opacity: 0.8;
+}
+
+.skylines .sign {
+  fill: currentColor;
+  fill-opacity: var(--sign-opacity);
+  stroke: none;
+  font-family: var(--font-sans);
+  font-size: 6.2px;
+  font-weight: 700;
 }
 
 .skylines .detail {

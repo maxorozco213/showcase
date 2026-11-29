@@ -1,0 +1,18 @@
+---
+/**
+ * Draws one building: its filled outline, then its detail lines, then any
+ * spires or masts. Draw buildings back to front, so each one covers the
+ * outlines and details of those behind it.
+ */
+import type { TowerShape } from "@/lib/skylines/draw";
+
+type Props = TowerShape;
+
+const { name, outline, detail, lines } = Astro.props;
+---
+
+<g data-tower={name}>
+  <g class="solid">{outline.map((d) => <path d={d} />)}</g>
+  {detail && <path class="detail" d={detail} />}
+  {lines && <path d={lines} />}
+</g>

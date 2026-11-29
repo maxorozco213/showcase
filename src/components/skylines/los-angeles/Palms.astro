@@ -1,5 +1,5 @@
 ---
-/** Tall palms in front of Griffith Park and the edge of downtown. */
+/** Tall fan palms at the outer edge and in front of downtown. */
 import { GROUND, round } from "@/lib/skylines/draw";
 
 /** A palm tree: a gently curved, ringed trunk and slim drooping leaves. */
@@ -29,14 +29,9 @@ function palm(x: number, height: number, lean: number) {
   return { trunk, rings, leaves };
 }
 
-// [x at the base, height, lean of the crown]
-const palms = [
-  palm(16, 142, 4),
-  palm(38, 116, -5),
-  palm(60, 152, 3),
-  palm(160, 126, -4),
-  palm(180, 102, 5),
-];
+// [x at the base, height, lean of the crown]: one at the outer edge, and a
+// pair of different heights between Griffith Park and downtown.
+const palms = [palm(10, 150, 4), palm(166, 124, -4), palm(182, 100, 4)];
 ---
 
 {

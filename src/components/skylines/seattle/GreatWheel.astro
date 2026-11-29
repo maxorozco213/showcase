@@ -1,5 +1,5 @@
 ---
-/** The Seattle Great Wheel, on its pier over the water. */
+/** The Seattle Great Wheel at the end of Pier 57, with the pier shed beside it. */
 import { round } from "@/lib/skylines/draw";
 
 // Hub position and rim radius.
@@ -21,11 +21,12 @@ const gondolas = ring(16, WR + 2.6);
 const supports = `M${WX - 13} 246 L${WX} ${WY} L${WX + 13} 246 M${WX - 8} 232 H${WX + 8}`;
 ---
 
-<!-- Pier deck and pilings -->
+<!-- Pier 57: deck, pilings, and the gabled pier shed beside the wheel -->
 <g class="solid">
-  <path d="M438 250 V246 H504 V250 Z"></path>
+  <path d="M438 250 V246 H528 V250 Z"></path>
+  <path d="M500 246 V240 L513 236 L526 240 V246 Z"></path>
 </g>
-<path class="detail" d="M444 250 V258 M456 250 V258 M468 250 V258 M480 250 V258 M492 250 V258 M500 250 V258"></path>
+<path class="detail" d="M444 250 V258 M456 250 V258 M468 250 V258 M480 250 V258 M492 250 V258 M504 250 V258 M516 250 V258 M500 240 H526 M504 246 V242.5 H507 V246 M511 246 V242.5 H515 V246 M519 246 V242.5 H522 V246"></path>
 
 <!-- Rim, inner rim, spokes, hub and gondolas -->
 <circle cx={WX} cy={WY} r={WR}></circle>

@@ -1,16 +1,29 @@
 ---
-/** Elliott Bay: the waterline, a few ripples, and a ferry. */
+/**
+ * Elliott Bay: the waterline, a few ripples, and a Washington State ferry.
+ * The ferry is double-ended, with a pilothouse at each end and a single
+ * funnel in the middle.
+ */
 import { GROUND, mullions } from "@/lib/skylines/draw";
+
+const ferry = [
+  "M330 257 L338 266 H412 L420 257 Z", // hull
+  "M340 257 V251 H410 V257 Z", // car deck
+  "M346 251 V245 H404 V251 Z", // passenger deck
+  "M349 245 V240 H357 V245 Z", // pilothouse, west end
+  "M393 245 V240 H401 V245 Z", // pilothouse, east end
+  "M372 245 L372.6 236 H377.4 L378 245 Z", // funnel
+];
+const ferryDetail = [
+  mullions(346, 404, 246.5, 3.6, 249.5), // passenger deck windows
+  "M340 254 H410", // car deck opening
+  "M351 241.5 H355 M395 241.5 H399", // pilothouse windows
+  "M372.4 238.5 H377.6", // funnel band
+].join(" ");
 ---
 
 <path d={`M0 ${GROUND} H600`}></path>
 <path class="far" d="M12 259 H48 M80 265 H130 M180 258 H232 M266 266 H320 M440 262 H500 M520 268 H580"></path>
 
-<!-- Ferry: hull, car deck, passenger deck, wheelhouse -->
-<g class="solid">
-  <path d="M332 257 L340 267 H410 L418 257 Z"></path>
-  <path d="M342 257 V251 H408 V257 Z"></path>
-  <path d="M352 251 V245 H396 V251 Z"></path>
-  <path d="M370 245 V238 H377 V245 Z"></path>
-</g>
-<path class="detail" d={`${mullions(352, 396, 246.5, 4, 250)} M344 254 H406`}></path>
+<g class="solid">{ferry.map((d) => <path d={d} />)}</g>
+<path class="detail" d={ferryDetail}></path>

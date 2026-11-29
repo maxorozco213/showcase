@@ -1,8 +1,14 @@
 ---
-/** The San Gabriel Mountains along the horizon, faint, with a few ridge lines. */
+/**
+ * The San Gabriel Mountains: the distant range behind everything, faint, with
+ * a few ridge lines running down from the peaks.
+ */
+const range =
+  "M0 138 C24 134 50 126 80 128 C110 130 138 138 170 140 C204 142 236 128 270 124 C306 120 338 128 372 120 C404 112 440 116 470 128 C506 142 552 156 600 164";
+const ridges = "M80 128 L90 142 M270 124 L282 140 M306 120 L298 134 M372 120 L384 136 M470 128 L462 144";
 ---
 
 <g class="far">
-  <path d="M0 196 C40 184 70 170 110 170 C150 170 172 158 210 148 C250 138 280 152 312 144 C350 136 382 126 420 138 C460 150 500 160 540 166 C570 170 590 176 600 178"></path>
-  <path class="detail" d="M196 152 L214 172 M232 146 L242 160 M304 146 L292 166 M392 130 L404 150 M420 138 L414 156 M470 154 L482 170"></path>
+  <path d={range}></path>
+  <path class="detail" d={ridges}></path>
 </g>

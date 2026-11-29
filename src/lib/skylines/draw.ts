@@ -7,6 +7,18 @@ export const GROUND = 250;
 
 export type Point = [number, number];
 
+/**
+ * One building. Its outline shapes are filled with the page background, so a
+ * building hides whatever was drawn before it; `detail` holds its thin floor
+ * and window lines, and `lines` any full-weight open strokes such as spires.
+ */
+export interface TowerShape {
+  name: string;
+  outline: string[];
+  detail?: string;
+  lines?: string;
+}
+
 /** Rounds to one decimal place, which keeps path data short. */
 export const round = (n: number) => Number(n.toFixed(1));
 

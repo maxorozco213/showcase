@@ -1,55 +1,89 @@
 ---
-/** Downtown Seattle's towers, in front of the back row. */
-import { floors, mullions } from "@/lib/skylines/draw";
+/**
+ * Downtown Seattle, back to front. Heights roughly follow the real towers
+ * (about 4.6 ft per unit): Columbia Center tallest, Smith Tower about half
+ * its height, and the Rainier Tower low in front on its pedestal.
+ */
+import Tower from "../Tower.astro";
+import { floors, mullions, type TowerShape } from "@/lib/skylines/draw";
 
-// Floor and window lines for each tower, drawn thin over the outlines.
-const detail = [
-  floors(10, 40, 212, 9), // lower blocks toward the centre
-  floors(46, 80, 196, 9),
-  floors(86, 114, 186, 9),
-  "M130 106 V250 M140 98 V250", // 1201 Third Avenue: crown steps
-  floors(120, 152, 112, 8),
-  "M178 80 V250", // Rainier Square Tower
-  floors(166, 190, 80, 7, 176),
-  "M210 110 V250 M218 80 V250 M240 66 V250 M248 98 V250 M229 46 V250", // Columbia Center: tiers
-  floors(200, 258, 110, 7),
-  floors(218, 240, 46, 7, 110),
-  floors(266, 292, 112, 7), // Two Union Square
-  "M279 104 V250",
-  floors(300, 324, 150, 6, 196), // Smith Tower: shaft
-  floors(304, 320, 128, 5, 150), // Smith Tower: upper shaft
-  mullions(296, 328, 196, 8), // Smith Tower: base
-  floors(334, 362, 124, 7), // office tower
-  "M383 122 V250 M376 140 V250 M390 140 V250", // glass tower
-  floors(404, 436, 190, 9), // lower block
-].join(" ");
+const towers: TowerShape[] = [
+  /* ---- Lower blocks toward the centre ---- */
+  {
+    name: "Lower blocks",
+    outline: ["M10 250 V212 H40 V250 Z", "M46 250 V200 H52 V194 H80 V250 Z", "M86 250 V186 H114 V250 Z"],
+    detail: `${floors(10, 40, 212, 9)} ${floors(46, 80, 200, 9)} ${mullions(86, 114, 186, 7)}`,
+  },
+
+  /* ---- Middle row ---- */
+  {
+    name: "1201 Third Avenue",
+    // Its crown steps in symmetrically to a low peak.
+    outline: [
+      "M120 250 V106 H123 V100 H126 V94 H129 V88 H133 L136 82 L139 88 H143 V94 H146 V100 H149 V106 H152 V250 Z",
+    ],
+    detail: `M120 112 H152 ${mullions(120, 152, 112, 5.33)}`,
+  },
+  {
+    name: "Rainier Square Tower",
+    // The base sweeps in toward the street.
+    outline: ["M170 250 C164 214 160 190 160 168 V64 H190 V250 Z"],
+    detail: `M178 64 V250 ${floors(160, 190, 64, 7, 168)}`,
+  },
+  {
+    name: "Columbia Center",
+    // Three tiers stepping up to the tallest, middle one.
+    outline: ["M200 250 V110 H210 V80 H218 V46 H240 V62 H248 V96 H258 V250 Z"],
+    detail: [
+      "M210 110 V250 M218 80 V250 M240 62 V250 M248 96 V250 M229 46 V250",
+      floors(200, 258, 110, 7),
+      floors(218, 240, 46, 7, 110),
+    ].join(" "),
+    lines: "M229 46 V38",
+  },
+  {
+    name: "Two Union Square",
+    outline: ["M266 250 V112 L272 104 H286 L292 112 V250 Z"],
+    detail: `M279 104 V250 ${mullions(266, 292, 112, 4.33)}`,
+  },
+
+  /* ---- Front row ---- */
+  {
+    name: "Rainier Tower",
+    // The tower stands on a pedestal that narrows toward the street.
+    outline: ["M194 250 C194 238 190 228 184 224 V140 H214 V224 C208 228 204 238 204 250 Z"],
+    detail: `M184 224 H214 M199 226 V250 ${floors(184, 214, 140, 6, 224)}`,
+  },
+  {
+    name: "Smith Tower",
+    // Office block, tower shaft, observation balcony, pyramid and lantern.
+    outline: [
+      "M296 250 V202 H328 V250 Z",
+      "M302 202 V168 H322 V202 Z",
+      "M300 168 V165.5 H324 V168 Z",
+      "M302 165.5 L312 146 L322 165.5 Z",
+      "M310.4 144.6 A1.6 1.6 0 1 1 313.6 144.6 A1.6 1.6 0 1 1 310.4 144.6 Z",
+    ],
+    detail: `${mullions(296, 328, 202, 4)} ${floors(302, 322, 168, 5, 202)}`,
+    lines: "M312 143 V138",
+  },
+  {
+    name: "Office tower",
+    outline: ["M334 250 V124 L340 118 H362 V250 Z"],
+    detail: floors(334, 362, 124, 7),
+  },
+  {
+    name: "F5 Tower",
+    // Curved glass sides and a slanted top.
+    outline: ["M370 250 C366 200 368 152 375 124 L393 116 C399 150 400 200 396 250 Z"],
+    detail: "M384 120 V250 M377 140 V250 M391 140 V250",
+  },
+  {
+    name: "Lower block",
+    outline: ["M404 250 V190 H436 V250 Z"],
+    detail: floors(404, 436, 190, 9),
+  },
+];
 ---
 
-<g class="solid">
-  <!-- Lower blocks toward the centre -->
-  <path d="M10 250 V212 H40 V250 Z"></path>
-  <path d="M46 250 V196 H80 V250 Z"></path>
-  <path d="M86 250 V186 H114 V250 Z"></path>
-  <!-- 1201 Third Avenue, with its stepped crown -->
-  <path d="M120 250 V112 L126 106 H130 L136 98 H140 L146 106 H150 L152 112 V250 Z"></path>
-  <!-- Rainier Square Tower, with its curved base -->
-  <path d="M160 250 Q176 210 166 176 V80 H190 V250 Z"></path>
-  <!-- Columbia Center, in three stepped tiers -->
-  <path d="M200 250 V110 H210 V80 H218 V46 H240 V66 H248 V98 H258 V250 Z"></path>
-  <!-- Two Union Square -->
-  <path d="M266 250 V112 L272 104 H286 L292 112 V250 Z"></path>
-  <!-- Smith Tower: base block, shaft, pyramid top -->
-  <path d="M296 250 V196 H328 V250 Z"></path>
-  <path d="M300 196 V150 H324 V196 Z"></path>
-  <path d="M304 150 V128 H320 V150 Z"></path>
-  <path d="M304 128 L312 104 L320 128 Z"></path>
-  <!-- Office tower -->
-  <path d="M334 250 V124 L340 118 H362 V250 Z"></path>
-  <!-- Glass tower with bulging sides -->
-  <path d="M370 250 C366 200 368 152 376 122 H392 C398 152 400 200 396 250 Z"></path>
-  <!-- Lower block -->
-  <path d="M404 250 V190 H436 V250 Z"></path>
-</g>
-<!-- Antennas and finials: 1201 Third Avenue, Columbia Center, Smith Tower -->
-<path d="M140 98 V82 M224 46 V32 M234 46 V36 M312 104 V96"></path>
-<path class="detail" d={detail}></path>
+{towers.map((tower) => <Tower {...tower} />)}
