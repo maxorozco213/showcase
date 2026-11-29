@@ -119,27 +119,32 @@ const snowEdge: [number, number][] = [
 const snowcap = `M${rainierOutline[3][0]} ${rainierOutline[3][1]} ${rainierSegments.slice(3, 20).join(" ")} L${snowEdge[0][0]} ${snowEdge[0][1]} ${smoothSegments(snowEdge).join(" ")} Z`;
 const rainierRidges = "M398 116 L390 136 L394 150 M432 102 L440 124 L436 142 M462 128 L470 150";
 
-// Space Needle, centred on NX.
+// Space Needle, centred on NX. Proportions follow the real tower: the top
+// house is a wide, flat saucer about a quarter as wide as the tower is tall,
+// on slender legs that pinch a little above halfway and splay at the base.
 const NX = 548;
 const needleLegs = [-1, 1].map((s) => {
   const x = (dx: number) => f(NX + s * dx);
-  const outer = `M${x(20)} ${GROUND} C${x(10)} 216 ${x(3.6)} 186 ${x(3.6)} 160 C${x(3.6)} 136 ${x(6)} 112 ${x(11)} 97`;
-  const inner = `L${x(8)} 97 C${x(3.6)} 114 ${x(1.8)} 136 ${x(1.8)} 160 C${x(1.8)} 186 ${x(6.5)} 216 ${x(14)} ${GROUND} Z`;
-  return outer + " " + inner;
+  const outer = `M${x(19)} ${GROUND} C${x(12)} 214 ${x(4.6)} 170 ${x(4.6)} 132 C${x(4.6)} 104 ${x(7)} 86 ${x(11)} 76`;
+  const inner = `L${x(9)} 76 C${x(5.4)} 88 ${x(3.2)} 104 ${x(3.2)} 132 C${x(3.2)} 170 ${x(10)} 214 ${x(16)} ${GROUND} Z`;
+  return `${outer} ${inner}`;
 });
 const needle = {
-  core: `M${NX - 1.1} ${GROUND} V97 M${NX + 1.1} ${GROUND} V97`,
-  waist: `M${NX - 5} 160 H${NX + 5}`,
-  deck: `M${NX - 13} 217 V213 H${NX + 13} V217 Z`,
+  core: `M${NX - 1} ${GROUND} V76 M${NX + 1} ${GROUND} V76`,
+  elevator: `M${NX - 1.8} 158 H${NX + 1.8} V163 H${NX - 1.8} Z`,
+  waist: `M${NX - 5.5} 132 H${NX + 5.5}`,
+  deck: `M${NX - 13} 214 V211 H${NX + 13} V214 Z`,
   plinth: `M${NX - 24} ${GROUND} H${NX + 24}`,
-  underside: `M${NX - 11} 98 H${NX + 11} L${NX + 26} 86.5 H${NX - 26} Z`,
-  halo: `M${NX - 29} 86.5 V84 H${NX + 29} V86.5 Z`,
-  level: `M${NX - 25} 84 L${NX - 23} 77 H${NX + 23} L${NX + 25} 84 Z`,
-  windows: mullions(NX - 23, NX + 23, 78.5, 3, 83),
-  roof: `M${NX - 23} 77 L${NX - 11} 70 H${NX + 11} L${NX + 23} 77 Z`,
-  cap: `M${NX - 11} 70 L${NX - 7} 66 H${NX + 7} L${NX + 11} 70 Z`,
-  top: `M${NX - 3} 66 V60 H${NX + 3} V66 Z`,
-  spire: `M${NX - 1.2} 60 L${NX} 26 L${NX + 1.2} 60`,
+  underside: `M${NX - 9} 76 H${NX + 9} L${NX + 24} 66 H${NX - 24} Z`,
+  ribs: [-16, -8, 0, 8, 16].map((dx) => `M${f(NX + dx * 0.4)} 76 L${f(NX + dx)} 66`).join(" "),
+  halo: `M${NX - 27} 66 V64 H${NX + 27} V66 Z`,
+  level: `M${NX - 24} 64 L${NX - 22.5} 58 H${NX + 22.5} L${NX + 24} 64 Z`,
+  windows: mullions(NX - 22.5, NX + 22.5, 59, 2.5, 63),
+  roof: `M${NX - 22.5} 58 L${NX - 10} 53.5 H${NX + 10} L${NX + 22.5} 58 Z`,
+  cap: `M${NX - 10} 53.5 L${NX - 6} 50.5 H${NX + 6} L${NX + 10} 53.5 Z`,
+  top: `M${NX - 2.4} 50.5 V46 H${NX + 2.4} V50.5 Z`,
+  // A straight mast with a blunt top and a small collar, not a tapering point.
+  spire: `M${NX} 46 V18 M${NX - 1.6} 32 H${NX + 1.6}`,
 };
 
 // Seattle Great Wheel, on a pier.
@@ -367,7 +372,7 @@ const gondolas = ring(16, WR + 2.6);
       <path d={needle.top}></path>
     </g>
     <path d={`${needle.waist} ${needle.plinth} ${needle.spire}`}></path>
-    <path class="detail" d={needle.windows}></path>
+    <path class="detail" d={`${needle.windows} ${needle.ribs} ${needle.elevator}`}></path>
   </svg>
 </div>
 
