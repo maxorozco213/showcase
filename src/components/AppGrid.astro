@@ -9,7 +9,7 @@ interface Props {
 
 const { apps } = Astro.props;
 
-const categories = ["All", ...Array.from(new Set(apps.map((app) => app.category)))];
+const categories = ["All", ...Array.from(new Set(apps.flatMap((app) => app.categories)))];
 
 const sorted = [...apps].sort((a, b) => {
   if (a.featured && !b.featured) return -1;

@@ -51,8 +51,28 @@ const apps = await getApps();
 
       if (buttons.length === 0 || cards.length === 0) return;
 
-      const applyFilter = (category: string) => {
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // Replays the load-in reveal on the cards a filter leaves visible, staggered in order.
+      const replayReveal = (visible: HTMLElement[]) => {
+        if (reducedMotion) return;
+        // Jump back to the hidden state without animating it...
+        visible.forEach((card, index) => {
+          card.style.transition = "none";
+          card.style.setProperty("--reveal-delay", `${index * 80}ms`);
+          card.classList.remove("is-visible");
+        });
+        void root.getBoundingClientRect();
+        // ...then reveal again with the normal transition.
+        visible.forEach((card) => {
+          card.style.transition = "";
+          card.classList.add("is-visible");
+        });
+      };
+
+      const applyFilter = (category: string, { animate = false } = {}) => {
         let visibleCount = 0;
+        const visible: HTMLElement[] = [];
 
         buttons.forEach((button) => {
           const isActive = button.dataset.categoryFilter === category;
@@ -62,10 +82,16 @@ const apps = await getApps();
         });
 
         cards.forEach((card) => {
-          const matches = category === "All" || card.dataset.category === category;
+          const cardCategories = (card.dataset.categories ?? "").split("|");
+          const matches = category === "All" || cardCategories.includes(category);
           card.hidden = !matches;
-          if (matches) visibleCount += 1;
+          if (matches) {
+            visibleCount += 1;
+            visible.push(card);
+          }
         });
+
+        if (animate) replayReveal(visible);
 
         if (emptyState) {
           emptyState.classList.toggle("hidden", visibleCount !== 0);
@@ -75,7 +101,7 @@ const apps = await getApps();
       buttons.forEach((button) => {
         button.addEventListener("click", () => {
           const category = button.dataset.categoryFilter || "All";
-          applyFilter(category);
+          applyFilter(category, { animate: true });
         });
       });
 

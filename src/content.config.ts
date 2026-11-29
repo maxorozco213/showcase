@@ -15,7 +15,8 @@ const projects = defineCollection({
     tagline: z.string(),
     /** Short summary shown on the card. */
     description: z.string(),
-    category: z.string(),
+    /** Filter tabs on the home page; a project can appear under several. */
+    categories: z.array(z.string()).min(1),
     imageUrl: z.string().optional(),
     liveUrl: z.url().optional(),
     repoUrl: z.url().optional(),
