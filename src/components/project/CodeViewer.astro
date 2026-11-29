@@ -1,0 +1,148 @@
+---
+/**
+ * A code viewer for project write-ups, highlighted at build time. Show one
+ * snippet, or several files as tabs.
+ *
+ *   <CodeViewer title="main.go" lang="go" code={`package main`} />
+ *
+ *   import handler from "./snippets/cellar/handler.go?raw";
+ *   import schema from "./snippets/cellar/schema.sql?raw";
+ *
+ *   <CodeViewer
+ *     caption="How an entry is saved"
+ *     files={[
+ *       { name: "handler.go", lang: "go", code: handler },
+ *       { name: "schema.sql", lang: "sql", code: schema },
+ *     ]}
+ *   />
+ */
+import type { ComponentProps } from "astro/types";
+import { Code } from "astro:components";
+
+type Lang = ComponentProps<typeof Code>["lang"];
+
+interface CodeFile {
+  name: string;
+  lang: Lang;
+  code: string;
+}
+
+interface Props {
+  /** Several files, shown as tabs. */
+  files?: CodeFile[];
+  /** A single snippet, used when there are no `files`. */
+  code?: string;
+  lang?: Lang;
+  /** File name or label for a single snippet. */
+  title?: string;
+  caption?: string;
+}
+
+const { files: fileList, code, lang = "plaintext", title, caption } = Astro.props;
+
+const files: CodeFile[] = fileList ?? (code ? [{ name: title ?? "", lang, code }] : []);
+
+if (files.length === 0) {
+  throw new Error("<CodeViewer> needs either `files` or `code`.");
+}
+
+const hasTabs = files.length > 1;
+---
+
+<figure
+  class="my-10 rounded-md border border-border/60 bg-[#0d1117] overflow-hidden"
+  data-code-viewer
+>
+  <div class="flex items-center justify-between gap-2 border-b border-border/60 bg-card pl-2 pr-1.5">
+    <div class="flex min-w-0 overflow-x-auto" role={hasTabs ? "tablist" : undefined}>
+      {
+        hasTabs
+          ? files.map((file, index) => (
+              <button
+                type="button"
+                role="tab"
+                class="code-tab shrink-0 px-3 py-2.5 text-xs font-mono border-b-2 border-transparent text-muted-foreground hover:text-foreground transition-colors"
+                aria-selected={index === 0 ? "true" : "false"}
+                data-code-tab={index}
+              >
+                {file.name}
+              </button>
+            ))
+          : files[0].name && (
+              <span class="px-2 py-2.5 text-xs font-mono text-muted-foreground">{files[0].name}</span>
+            )
+      }
+    </div>
+    <button
+      type="button"
+      class="shrink-0 rounded-md px-2 py-1 text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+      data-code-copy
+    >
+      Copy
+    </button>
+  </div>
+
+  {
+    files.map((file, index) => (
+      <div
+        class="code-panel text-sm"
+        role={hasTabs ? "tabpanel" : undefined}
+        data-code-panel={index}
+        hidden={index !== 0}
+      >
+        <Code code={file.code.replace(/^\s*\n|\s+$/g, "")} lang={file.lang} theme="github-dark-default" />
+      </div>
+    ))
+  }
+
+  {
+    caption && (
+      <figcaption class="border-t border-border/60 bg-card px-4 py-2.5 text-sm text-muted-foreground">
+        {caption}
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .code-tab[aria-selected="true"] {
+    color: var(--color-foreground);
+    border-bottom-color: var(--color-primary);
+  }
+
+  .code-panel :global(pre) {
+    margin: 0;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-code-viewer]").forEach((viewer) => {
+    const tabs = Array.from(viewer.querySelectorAll<HTMLButtonElement>("[data-code-tab]"));
+    const panels = Array.from(viewer.querySelectorAll<HTMLElement>("[data-code-panel]"));
+    const copyButton = viewer.querySelector<HTMLButtonElement>("[data-code-copy]");
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        tabs.forEach((other) => other.setAttribute("aria-selected", String(other === tab)));
+        panels.forEach((panel) => {
+          panel.hidden = panel.dataset.codePanel !== tab.dataset.codeTab;
+        });
+      });
+    });
+
+    copyButton?.addEventListener("click", async () => {
+      const activePanel = panels.find((panel) => !panel.hidden);
+      const text = activePanel?.querySelector("pre")?.innerText ?? "";
+      try {
+        await navigator.clipboard.writeText(text);
+        copyButton.textContent = "Copied";
+      } catch {
+        copyButton.textContent = "Copy failed";
+      }
+      setTimeout(() => (copyButton.textContent = "Copy"), 1500);
+    });
+  });
+</script>

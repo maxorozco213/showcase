@@ -1,0 +1,93 @@
+---
+# Copy this file to <id>.mdx to add a project. The file name becomes the URL:
+# /projects/<id>. Files starting with "_" are not published.
+
+name: Project Name
+tagline: One line that says what it is
+# Short summary shown on the project card (about two lines).
+description: What the project does and why it is interesting, in a sentence or two.
+category: Web Apps # Cards are filtered by category on the home page.
+# imageUrl: /images/project-name.png # Optional; files go in public/images/.
+# liveUrl: https://example.com       # Optional
+repoUrl: https://github.com/maxorozco213/project-name
+techStack: [TypeScript, Go, PostgreSQL]
+accentColor: purple # purple | cyan | pink | green | orange | blue
+featured: false
+sortOrder: 10 # Lower numbers come first.
+---
+
+{/*
+  Everything below the frontmatter is the write-up, written in Markdown.
+  Each "## " heading appears in the "On this page" menu on wide screens.
+
+  <Diagram> and <CodeViewer> are available without importing them.
+
+  To show code from a file instead of pasting it inline, save the file under
+  src/content/projects/snippets/ and import it with ?raw at the top of the
+  write-up, below the frontmatter:
+
+    import handler from "./snippets/project-name/handler.go?raw";
+
+  then pass it as `code={handler}`.
+*/}
+
+## Overview
+
+What the project is, who it is for, and the problem it solves.
+
+## Architecture
+
+<Diagram
+  title="System design"
+  caption="How a request moves through the system."
+  code={`
+flowchart LR
+  client([Client]) --> api[API]
+  api --> db[(Database)]
+  api --> queue[[Queue]] --> worker[Worker]
+`}
+/>
+
+{/* Or use an exported image: <Diagram src="/diagrams/project-name.svg" alt="..." /> */}
+
+## How it works
+
+Walk through the interesting parts of the code.
+
+<CodeViewer
+  title="server.go"
+  lang="go"
+  code={`
+func main() {
+	http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+	log.Fatal(http.ListenAndServe(":8080", nil))
+}
+`}
+/>
+
+Several files appear as tabs:
+
+<CodeViewer
+  caption="A request handler and the table it writes to."
+  files={[
+    { name: "handler.ts", lang: "ts", code: `export async function save(entry: Entry) {\n  await db.insert(entries).values(entry);\n}` },
+    { name: "schema.sql", lang: "sql", code: `CREATE TABLE entries (\n  id SERIAL PRIMARY KEY,\n  name TEXT NOT NULL\n);` },
+  ]}
+/>
+
+Plain fenced code blocks also work:
+
+```bash
+docker compose up --build
+```
+
+## Challenges
+
+What was hard, the trade-offs you made, and what you would change.
+
+## Highlights
+
+- A key feature or technical decision
+- Another one

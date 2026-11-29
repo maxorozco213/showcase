@@ -1,0 +1,24 @@
+---
+name: ProjectSripts
+tagline: Reusable git and Docker scripts for any repo
+description: Version-controlled shell scripts symlinked into project directories. A setup wizard detects git repositories and Compose files, generates a per-project CLI, and installs a shell alias, with a test suite pinning the CLI behavior.
+category: Developer Tools
+repoUrl: https://github.com/maxorozco213/ProjectSripts
+techStack: [Bash, Git, Docker]
+accentColor: orange
+featured: false
+sortOrder: 6
+---
+
+## Overview
+
+Reusable shell scripts for git and Docker management across any application repository, supporting both split-repo projects and monorepos.
+
+The scripts live in one repository and are symlinked into each project, so they stay version-controlled and updates reach every project automatically.
+
+## Highlights
+
+- A setup wizard that creates the project config, symlinks the main script, and installs a shell alias
+- Detects git repositories and Compose files at the project root and one directory deep
+- Shared modules for environment loading, commits, pulls, branches, and Docker operations
+- A test suite built on standard command-line tools that pins flags, subcommands, and config round-trips

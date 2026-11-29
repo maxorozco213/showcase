@@ -1,0 +1,286 @@
+---
+/**
+ * A diagram in a project write-up. Pass either Mermaid source as `code`, or an
+ * image (SVG, PNG, ...) as `src`.
+ *
+ *   <Diagram title="Request flow" code={`flowchart LR
+ *     a[Browser] --> b[API]`} />
+ *
+ *   <Diagram src="/diagrams/cellar.svg" alt="Cellar architecture" />
+ *
+ * Diagrams render at full size (scrolling sideways when wider than the
+ * column) and can be opened full screen, where they fit the screen and can be
+ * zoomed. Mermaid is rendered in the browser and only loaded on pages that use
+ * it. Without JavaScript the Mermaid source is shown instead.
+ */
+interface Props {
+  title?: string;
+  caption?: string;
+  /** Mermaid source. */
+  code?: string;
+  /** Image URL, used when there is no Mermaid source. */
+  src?: string;
+  alt?: string;
+}
+
+const { title, caption, code, src, alt = title ?? "" } = Astro.props;
+
+if (!code && !src) {
+  throw new Error("<Diagram> needs either `code` (Mermaid) or `src` (image).");
+}
+
+const iconButton =
+  "inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring transition-colors";
+---
+
+<figure class="my-10 rounded-md border border-border/60 bg-card overflow-hidden" data-diagram-figure>
+  <div class="flex items-center justify-between gap-2 border-b border-border/60 pl-4 pr-1.5 py-1">
+    <span class="text-xs font-mono uppercase tracking-wider text-muted-foreground truncate">
+      {title}
+    </span>
+    <button
+      type="button"
+      class={iconButton}
+      aria-label="View diagram full screen"
+      title="Full screen"
+      data-diagram-open
+    >
+      <svg
+        class="h-4 w-4"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M15 3h6v6"></path>
+        <path d="M9 21H3v-6"></path>
+        <path d="m21 3-7 7"></path>
+        <path d="m3 21 7-7"></path>
+      </svg>
+    </button>
+  </div>
+
+  <div class="diagram-canvas p-4 sm:p-6 overflow-x-auto flex justify-center-safe" data-diagram-canvas>
+    {
+      code ? (
+        <pre class="mermaid diagram-mermaid text-xs text-muted-foreground" data-diagram>{code.trim()}</pre>
+      ) : (
+        <img src={src} alt={alt} class="max-w-full h-auto" loading="lazy" />
+      )
+    }
+  </div>
+
+  {
+    caption && (
+      <figcaption class="px-4 pb-4 text-sm text-muted-foreground text-center">{caption}</figcaption>
+    )
+  }
+
+  <dialog
+    class="diagram-dialog m-0 border-0 h-dvh max-h-none w-screen max-w-none bg-background text-foreground p-0"
+    aria-label={title ? `${title} (full screen)` : "Diagram (full screen)"}
+    data-diagram-dialog
+  >
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between gap-2 border-b border-border/60 pl-4 pr-2 py-2">
+        <span class="text-xs font-mono uppercase tracking-wider text-muted-foreground truncate">
+          {title}
+        </span>
+        <div class="flex items-center gap-1">
+          <button type="button" class={iconButton} aria-label="Zoom out" title="Zoom out" data-zoom="out">
+            <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+              <path d="M8 11h6"></path>
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="min-w-14 rounded-md px-2 py-1 text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+            aria-label="Fit to screen"
+            title="Fit to screen"
+            data-zoom="fit"
+          >
+            100%
+          </button>
+          <button type="button" class={iconButton} aria-label="Zoom in" title="Zoom in" data-zoom="in">
+            <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+              <path d="M11 8v6"></path>
+              <path d="M8 11h6"></path>
+            </svg>
+          </button>
+          <button type="button" class={`${iconButton} ml-2`} aria-label="Close full screen" title="Close (Esc)" data-diagram-close>
+            <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="diagram-stage flex-1 overflow-auto p-6 sm:p-10" data-diagram-stage></div>
+    </div>
+  </dialog>
+</figure>
+
+<style>
+  .diagram-mermaid:not([data-processed]) {
+    white-space: pre;
+  }
+
+  /* Inline: draw the diagram at its natural size instead of shrinking it to the column. */
+  .diagram-canvas :global(svg) {
+    max-width: none;
+    height: auto;
+  }
+
+  .diagram-dialog::backdrop {
+    background: transparent;
+  }
+
+  /* Full screen: the diagram is sized by the zoom level, relative to the visible stage. */
+  .diagram-stage :global(.diagram-zoomed) {
+    display: block;
+    margin: auto;
+    width: calc(var(--zoom, 1) * 100%);
+    height: calc(var(--zoom, 1) * 100%);
+    max-width: none;
+    object-fit: contain;
+  }
+</style>
+
+<script>
+  // Inline diagrams are drawn at INLINE_SCALE of their natural size, and scaled
+  // down further if that would be taller than MAX_INLINE_HEIGHT pixels.
+  const INLINE_SCALE = 0.85;
+  const MAX_INLINE_HEIGHT = 560;
+  const ZOOM_STEP = 1.25;
+  const MIN_ZOOM = 0.5;
+  const MAX_ZOOM = 6;
+
+  const diagrams = Array.from(document.querySelectorAll<HTMLElement>("[data-diagram]"));
+  // Keep each diagram's Mermaid source so it can be redrawn when the theme changes.
+  const sources = new Map(diagrams.map((node) => [node, node.textContent ?? ""]));
+
+  const sizeInline = (node: HTMLElement) => {
+    const svg = node.querySelector("svg");
+    const box = svg?.viewBox.baseVal;
+    if (!svg || !box || box.width === 0 || box.height === 0) return;
+
+    const scale = Math.min(INLINE_SCALE, MAX_INLINE_HEIGHT / box.height);
+    svg.style.width = `${box.width * scale}px`;
+    svg.style.height = `${box.height * scale}px`;
+  };
+
+  const renderDiagrams = async () => {
+    if (diagrams.length === 0) return;
+
+    const { default: mermaid } = await import("mermaid");
+    const styles = getComputedStyle(document.documentElement);
+    // Theme tokens are stored as "H S% L%"; Mermaid expects comma-separated hsl().
+    const color = (name: string) =>
+      `hsl(${styles.getPropertyValue(name).trim().split(/\s+/).join(", ")})`;
+
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: "base",
+      fontFamily: styles.getPropertyValue("--font-sans").trim() || "sans-serif",
+      // Render at natural size; the inline view scrolls and full screen scales it.
+      flowchart: { useMaxWidth: false },
+      sequence: { useMaxWidth: false },
+      class: { useMaxWidth: false },
+      state: { useMaxWidth: false },
+      er: { useMaxWidth: false },
+      gantt: { useMaxWidth: false },
+      themeVariables: {
+        darkMode: document.documentElement.classList.contains("dark"),
+        fontSize: "16px",
+        background: color("--card"),
+        primaryColor: color("--secondary"),
+        primaryTextColor: color("--foreground"),
+        primaryBorderColor: color("--primary"),
+        secondaryColor: color("--muted"),
+        tertiaryColor: color("--accent"),
+        lineColor: color("--muted-foreground"),
+        textColor: color("--foreground"),
+        mainBkg: color("--secondary"),
+        clusterBkg: color("--muted"),
+        clusterBorder: color("--border"),
+        edgeLabelBackground: color("--card"),
+      },
+    });
+
+    diagrams.forEach((node) => {
+      node.removeAttribute("data-processed");
+      node.textContent = sources.get(node) ?? "";
+    });
+
+    await mermaid.run({ nodes: diagrams });
+    diagrams.forEach(sizeInline);
+  };
+
+  const setupFullScreen = (figure: HTMLElement) => {
+    const canvas = figure.querySelector<HTMLElement>("[data-diagram-canvas]");
+    const dialog = figure.querySelector<HTMLDialogElement>("[data-diagram-dialog]");
+    const stage = figure.querySelector<HTMLElement>("[data-diagram-stage]");
+    const fitButton = figure.querySelector<HTMLButtonElement>('[data-zoom="fit"]');
+    if (!canvas || !dialog || !stage) return;
+
+    let zoom = 1;
+
+    const applyZoom = (next: number) => {
+      zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next));
+      stage.style.setProperty("--zoom", String(zoom));
+      if (fitButton) fitButton.textContent = `${Math.round(zoom * 100)}%`;
+    };
+
+    figure.querySelector("[data-diagram-open]")?.addEventListener("click", () => {
+      const source = canvas.querySelector("svg, img");
+      if (!source) return;
+
+      const copy = source.cloneNode(true) as SVGSVGElement | HTMLImageElement;
+      copy.removeAttribute("width");
+      copy.removeAttribute("height");
+      copy.removeAttribute("style");
+      if (copy instanceof SVGSVGElement) copy.setAttribute("preserveAspectRatio", "xMidYMid meet");
+      copy.classList.add("diagram-zoomed");
+
+      stage.replaceChildren(copy);
+      applyZoom(1);
+      dialog.showModal();
+    });
+
+    figure.querySelector("[data-diagram-close]")?.addEventListener("click", () => dialog.close());
+
+    figure.querySelectorAll<HTMLButtonElement>("[data-zoom]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const action = button.dataset.zoom;
+        if (action === "in") applyZoom(zoom * ZOOM_STEP);
+        else if (action === "out") applyZoom(zoom / ZOOM_STEP);
+        else applyZoom(1);
+      });
+    });
+
+    stage.addEventListener(
+      "wheel",
+      (event) => {
+        if (!event.ctrlKey && !event.metaKey) return;
+        event.preventDefault();
+        applyZoom(event.deltaY < 0 ? zoom * ZOOM_STEP : zoom / ZOOM_STEP);
+      },
+      { passive: false },
+    );
+
+    dialog.addEventListener("close", () => stage.replaceChildren());
+  };
+
+  document.querySelectorAll<HTMLElement>("[data-diagram-figure]").forEach(setupFullScreen);
+
+  renderDiagrams();
+  document.addEventListener("themechange", renderDiagrams);
+</script>
