@@ -1,0 +1,50 @@
+---
+/** Tall palms in front of Griffith Park and the edge of downtown. */
+import { GROUND, round } from "@/lib/skylines/draw";
+
+/** A palm tree: a gently curved, ringed trunk and slim drooping leaves. */
+function palm(x: number, height: number, lean: number) {
+  const topX = x + lean;
+  const topY = GROUND - height;
+  const trunk = `M${x} ${GROUND} Q${round(x + lean * 0.15)} ${round(GROUND - height * 0.5)} ${round(topX)} ${round(topY)}`;
+  const rings = Array.from({ length: 7 }, (_, i) => {
+    const t = (i + 1) / 8;
+    const rx = x + lean * t * t;
+    const ry = GROUND - height * t;
+    return `M${round(rx - 1.5)} ${round(ry)} H${round(rx + 1.5)}`;
+  }).join(" ");
+  // Leaves fan around the crown; the more sideways a leaf points, the more it droops.
+  const leaves = [192, 208, 228, 250, 272, 290, 312, 332, 348].map((deg) => {
+    const a = (deg * Math.PI) / 180;
+    const [cx, cy] = [Math.cos(a), Math.sin(a)];
+    const length = 25;
+    const droop = (1 - Math.abs(cy)) * 15;
+    const endX = topX + cx * length;
+    const endY = topY + cy * length + droop;
+    const midX = topX + cx * length * 0.55;
+    const midY = topY + cy * length * 0.55 - 3;
+    const [nx, ny] = [-cy * 2.4, cx * 2.4];
+    return `M${round(topX)} ${round(topY)} Q${round(midX + nx)} ${round(midY + ny)} ${round(endX)} ${round(endY)} Q${round(midX - nx)} ${round(midY - ny)} ${round(topX)} ${round(topY)} Z`;
+  });
+  return { trunk, rings, leaves };
+}
+
+// [x at the base, height, lean of the crown]
+const palms = [
+  palm(16, 142, 4),
+  palm(38, 116, -5),
+  palm(60, 152, 3),
+  palm(160, 126, -4),
+  palm(180, 102, 5),
+];
+---
+
+{
+  palms.map(({ trunk, rings, leaves }) => (
+    <g>
+      <path d={trunk} />
+      <path class="detail" d={rings} />
+      <g class="solid">{leaves.map((d) => <path d={d} />)}</g>
+    </g>
+  ))
+}

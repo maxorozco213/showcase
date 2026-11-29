@@ -1,0 +1,22 @@
+---
+/**
+ * Seattle, on the right of the hero. x = 0 is the side facing the centre of
+ * the page, where the city fades out. Layers, back to front.
+ */
+import CitySkyline from "../CitySkyline.astro";
+import BackRow from "./BackRow.astro";
+import Downtown from "./Downtown.astro";
+import GreatWheel from "./GreatWheel.astro";
+import MountRainier from "./MountRainier.astro";
+import SpaceNeedle from "./SpaceNeedle.astro";
+import Waterfront from "./Waterfront.astro";
+---
+
+<CitySkyline side="right" colour="text-blue-600 dark:text-blue-400">
+  <MountRainier />
+  <BackRow />
+  <Downtown />
+  <Waterfront />
+  <GreatWheel />
+  <SpaceNeedle />
+</CitySkyline>

@@ -1,0 +1,38 @@
+---
+/** The Seattle Great Wheel, on its pier over the water. */
+import { round } from "@/lib/skylines/draw";
+
+// Hub position and rim radius.
+const WX = 470;
+const WY = 206;
+const WR = 30;
+
+/** `n` evenly spaced points on a circle of radius `r` around the hub. */
+const ring = (n: number, r: number) =>
+  Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    return [round(WX + Math.cos(a) * r), round(WY + Math.sin(a) * r)] as const;
+  });
+
+const spokes = ring(16, WR - 3)
+  .map(([x, y]) => `M${WX} ${WY} L${x} ${y}`)
+  .join(" ");
+const gondolas = ring(16, WR + 2.6);
+const supports = `M${WX - 13} 246 L${WX} ${WY} L${WX + 13} 246 M${WX - 8} 232 H${WX + 8}`;
+---
+
+<!-- Pier deck and pilings -->
+<g class="solid">
+  <path d="M438 250 V246 H504 V250 Z"></path>
+</g>
+<path class="detail" d="M444 250 V258 M456 250 V258 M468 250 V258 M480 250 V258 M492 250 V258 M500 250 V258"></path>
+
+<!-- Rim, inner rim, spokes, hub and gondolas -->
+<circle cx={WX} cy={WY} r={WR}></circle>
+<circle class="detail" cx={WX} cy={WY} r={WR - 3}></circle>
+<path class="detail" d={spokes}></path>
+<circle cx={WX} cy={WY} r="3"></circle>
+{gondolas.map(([x, y]) => <circle class="detail" cx={x} cy={y} r="1.7" />)}
+
+<!-- A-frame supports -->
+<path d={supports}></path>

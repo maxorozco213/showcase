@@ -1,0 +1,22 @@
+---
+/**
+ * Los Angeles, on the left of the hero. x = 0 is the outer edge of the page;
+ * the city fades out toward the centre. Layers, back to front.
+ */
+import CitySkyline from "../CitySkyline.astro";
+import { GROUND } from "@/lib/skylines/draw";
+import BackRow from "./BackRow.astro";
+import Downtown from "./Downtown.astro";
+import GriffithObservatory from "./GriffithObservatory.astro";
+import Palms from "./Palms.astro";
+import SanGabrielMountains from "./SanGabrielMountains.astro";
+---
+
+<CitySkyline side="left" colour="text-orange-600 dark:text-orange-400">
+  <SanGabrielMountains />
+  <BackRow />
+  <GriffithObservatory />
+  <Downtown />
+  <Palms />
+  <path d={`M0 ${GROUND} H600`}></path>
+</CitySkyline>

@@ -1,0 +1,48 @@
+---
+/**
+ * The Space Needle, centred on NX. Proportions follow the real tower: the top
+ * house is a wide, flat saucer about a quarter as wide as the tower is tall,
+ * on slender legs that pinch a little above halfway and splay at the base.
+ * The spire is a straight mast with a blunt top, not a tapering point.
+ */
+import { GROUND, mullions, round } from "@/lib/skylines/draw";
+
+const NX = 548;
+
+// Each outer leg is a thin closed band, mirrored for the left (-1) and right (+1).
+const legs = [-1, 1].map((s) => {
+  const x = (dx: number) => round(NX + s * dx);
+  const outer = `M${x(19)} ${GROUND} C${x(12)} 214 ${x(4.6)} 170 ${x(4.6)} 132 C${x(4.6)} 104 ${x(7)} 86 ${x(11)} 76`;
+  const inner = `L${x(9)} 76 C${x(5.4)} 88 ${x(3.2)} 104 ${x(3.2)} 132 C${x(3.2)} 170 ${x(10)} 214 ${x(16)} ${GROUND} Z`;
+  return `${outer} ${inner}`;
+});
+
+// Structure, bottom to top.
+const core = `M${NX - 1} ${GROUND} V76 M${NX + 1} ${GROUND} V76`; // elevator shaft
+const elevator = `M${NX - 1.8} 158 H${NX + 1.8} V163 H${NX - 1.8} Z`;
+const plinth = `M${NX - 24} ${GROUND} H${NX + 24}`;
+const deck = `M${NX - 13} 214 V211 H${NX + 13} V214 Z`; // the 100-foot level
+const waist = `M${NX - 5.5} 132 H${NX + 5.5}`;
+
+// Top house, bottom to top.
+const topHouse = [
+  `M${NX - 9} 76 H${NX + 9} L${NX + 24} 66 H${NX - 24} Z`, // sloped underside
+  `M${NX - 27} 66 V64 H${NX + 27} V66 Z`, // halo
+  `M${NX - 24} 64 L${NX - 22.5} 58 H${NX + 22.5} L${NX + 24} 64 Z`, // glass level
+  `M${NX - 22.5} 58 L${NX - 10} 53.5 H${NX + 10} L${NX + 22.5} 58 Z`, // roof
+  `M${NX - 10} 53.5 L${NX - 6} 50.5 H${NX + 6} L${NX + 10} 53.5 Z`, // cap
+  `M${NX - 2.4} 50.5 V46 H${NX + 2.4} V50.5 Z`, // base of the spire
+];
+const ribs = [-16, -8, 0, 8, 16].map((dx) => `M${round(NX + dx * 0.4)} 76 L${round(NX + dx)} 66`).join(" ");
+const windows = mullions(NX - 22.5, NX + 22.5, 59, 2.5, 63);
+const spire = `M${NX} 46 V18 M${NX - 1.6} 32 H${NX + 1.6}`;
+---
+
+<path class="detail" d={core}></path>
+<g class="solid">
+  {legs.map((d) => <path d={d} />)}
+  <path d={deck}></path>
+  {topHouse.map((d) => <path d={d} />)}
+</g>
+<path d={`${waist} ${plinth} ${spire}`}></path>
+<path class="detail" d={`${windows} ${ribs} ${elevator}`}></path>

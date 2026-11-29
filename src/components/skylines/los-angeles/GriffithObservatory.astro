@@ -1,0 +1,42 @@
+---
+/**
+ * Griffith Park's hill with the observatory on its flat crest. The hill is
+ * filled, so the mountains behind it don't show through. The building has a
+ * central dome on a drum, an end tower with a small dome on each side, and
+ * colonnaded wings between them.
+ */
+import { mullions } from "@/lib/skylines/draw";
+
+// Centre of the building, and the level of its terrace.
+const OX = 110;
+const OY = 177;
+
+const hill =
+  "M0 216 C24 206 52 186 78 179 C86 177 134 177 142 179 C168 186 210 208 252 228 C272 238 290 246 300 250 H0 Z";
+
+const body = [
+  `M${OX - 31} ${OY} V${OY - 4} H${OX + 31} V${OY} Z`, // terrace
+  `M${OX - 30} ${OY - 4} V${OY - 14} H${OX - 22} V${OY - 4} Z`, // west tower
+  `M${OX + 22} ${OY - 4} V${OY - 14} H${OX + 30} V${OY - 4} Z`, // east tower
+  `M${OX - 22} ${OY - 4} V${OY - 10} H${OX - 9} V${OY - 4} Z`, // west wing
+  `M${OX + 9} ${OY - 4} V${OY - 10} H${OX + 22} V${OY - 4} Z`, // east wing
+  `M${OX - 9} ${OY - 4} V${OY - 15} H${OX + 9} V${OY - 4} Z`, // central block
+  `M${OX - 7} ${OY - 15} V${OY - 18} H${OX + 7} V${OY - 15} Z`, // drum
+  `M${OX - 8} ${OY - 18} A8 8 0 0 1 ${OX + 8} ${OY - 18} Z`, // main dome
+  `M${OX - 29} ${OY - 14} A4 4 0 0 1 ${OX - 23} ${OY - 14} Z`, // west dome
+  `M${OX + 23} ${OY - 14} A4 4 0 0 1 ${OX + 29} ${OY - 14} Z`, // east dome
+];
+
+const detail = [
+  mullions(OX - 22, OX - 9, OY - 10, 2.6, OY - 4), // west colonnade
+  mullions(OX + 9, OX + 22, OY - 10, 2.6, OY - 4), // east colonnade
+  `M${OX - 5} ${OY - 12} V${OY - 4} M${OX + 5} ${OY - 12} V${OY - 4}`, // entrance
+  `M${OX} ${OY - 26} V${OY - 29}`, // finial on the main dome
+].join(" ");
+---
+
+<g class="mid solid">
+  <path d={hill}></path>
+  {body.map((d) => <path d={d} />)}
+</g>
+<path class="mid detail" d={detail}></path>

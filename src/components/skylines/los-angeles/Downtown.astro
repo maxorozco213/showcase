@@ -1,0 +1,52 @@
+---
+/** Downtown LA's landmark towers, in front of the back row. */
+import { floors, mullions } from "@/lib/skylines/draw";
+
+// Floor and window lines for each tower, drawn thin over the outlines.
+const detail = [
+  mullions(192, 218, 140, 6.5), // 777 Tower
+  floors(228, 254, 124, 7), // Two California Plaza
+  "M266.5 92 V250 M295.5 92 V250 M264 97 H298", // Aon Center: notched corners
+  mullions(266.5, 295.5, 97, 3.6), // Aon Center: pinstripes
+  "M308 101 C322 99 338 91 350 74", // Wilshire Grand: sail
+  floors(308, 350, 104, 7), // Wilshire Grand
+  mullions(362, 396, 100, 8.5), // US Bank Tower: shaft
+  mullions(368, 390, 72, 4.4, 86), // US Bank Tower: glass crown
+  mullions(410, 436, 134, 6.5), // Gas Company Tower
+  floors(446, 466, 152, 6), // City National Plaza, west
+  floors(470, 490, 152, 6), // City National Plaza, east
+  floors(498, 522, 170, 8), // lower blocks
+  mullions(530, 562, 200, 8),
+].join(" ");
+---
+
+<g class="solid">
+  <!-- 777 Tower -->
+  <path d="M192 250 V146 Q205 132 218 146 V250 Z"></path>
+  <!-- Two California Plaza -->
+  <path d="M228 250 V124 L233 118 H249 L254 124 V250 Z"></path>
+  <path d="M235 118 L241 108 L247 118"></path>
+  <!-- Aon Center -->
+  <path d="M264 250 V92 H298 V250 Z"></path>
+  <!-- Wilshire Grand -->
+  <path d="M308 250 V90 C322 88 338 80 350 62 V250 Z"></path>
+  <!-- US Bank Tower: side wings, shaft, setback, glass crown, helipad ring -->
+  <path d="M356 250 V148 H362 V250 Z"></path>
+  <path d="M396 250 V132 H402 V250 Z"></path>
+  <path d="M362 250 V100 H396 V250 Z"></path>
+  <path d="M365 100 V86 H393 V100 Z"></path>
+  <path d="M368 86 V72 H390 V86 Z"></path>
+  <path d="M366 72 V69 H392 V72 Z"></path>
+  <!-- Gas Company Tower -->
+  <path d="M410 250 V134 H414 V124 Q423 112 432 124 V134 H436 V250 Z"></path>
+  <!-- City National Plaza -->
+  <path d="M446 250 V152 H466 V250 Z"></path>
+  <path d="M470 250 V152 H490 V250 Z"></path>
+  <!-- Lower blocks -->
+  <path d="M498 250 V170 H522 V250 Z"></path>
+  <path d="M530 250 V200 H562 V250 Z"></path>
+  <path d="M568 250 V214 H600 V250 Z"></path>
+</g>
+<!-- Wilshire Grand's spire -->
+<path d="M346 66 V18"></path>
+<path class="detail" d={detail}></path>

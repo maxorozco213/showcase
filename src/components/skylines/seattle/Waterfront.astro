@@ -1,0 +1,16 @@
+---
+/** Elliott Bay: the waterline, a few ripples, and a ferry. */
+import { GROUND, mullions } from "@/lib/skylines/draw";
+---
+
+<path d={`M0 ${GROUND} H600`}></path>
+<path class="far" d="M12 259 H48 M80 265 H130 M180 258 H232 M266 266 H320 M440 262 H500 M520 268 H580"></path>
+
+<!-- Ferry: hull, car deck, passenger deck, wheelhouse -->
+<g class="solid">
+  <path d="M332 257 L340 267 H410 L418 257 Z"></path>
+  <path d="M342 257 V251 H408 V257 Z"></path>
+  <path d="M352 251 V245 H396 V251 Z"></path>
+  <path d="M370 245 V238 H377 V245 Z"></path>
+</g>
+<path class="detail" d={`${mullions(352, 396, 246.5, 4, 250)} M344 254 H406`}></path>

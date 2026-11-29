@@ -1,0 +1,21 @@
+---
+/**
+ * Line drawings behind the hero, reading from Los Angeles (orange, left) to
+ * Seattle (blue, right). Each city is drawn in its final orientation: x = 0 is
+ * the outer edge for LA and the centre side for Seattle. Landmarks sit toward
+ * the outer edges, and both cities fade out toward the centre so the name
+ * stays clear.
+ *
+ * Each city is built from layers, back to front. Shapes from the back row of
+ * towers forward are filled with the page background, so nearer outlines hide
+ * what is behind them. The layer classes are styled in skylines.css.
+ */
+import LosAngeles from "./los-angeles/LosAngeles.astro";
+import Seattle from "./seattle/Seattle.astro";
+import "./skylines.css";
+---
+
+<div class="skylines pointer-events-none absolute inset-x-0 top-1/2 -translate-y-[38%] flex justify-between" aria-hidden="true">
+  <LosAngeles />
+  <Seattle />
+</div>

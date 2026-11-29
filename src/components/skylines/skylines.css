@@ -1,0 +1,98 @@
+/*
+ * Styles for the hero skylines (Skylines.astro and the city components).
+ * Everything is scoped under .skylines.
+ *
+ * Layer classes used in the drawings:
+ *   .solid   filled with the page background, so it hides what is behind it
+ *   .far     distant scenery, drawn faintest
+ *   .back    the faint back row of towers
+ *   .mid     the near hills
+ *   .detail  thin lines: floors, windows, ribs, ridges
+ *   .rainier and .snow, for Mount Rainier and its snowcap
+ */
+
+.skylines {
+  z-index: 0;
+}
+
+/* Theme: light mode needs darker lines and less fading against the pale background. */
+.skylines .skyline {
+  --skyline-opacity: 0.85;
+  --far-opacity: 0.6;
+  --rainier-opacity: 0.75;
+  --back-opacity: 0.7;
+  --detail-opacity: 0.7;
+  --snow-fill: 0.14;
+  height: auto;
+  opacity: var(--skyline-opacity);
+}
+
+.dark .skylines .skyline {
+  --skyline-opacity: 0.6;
+  --far-opacity: 0.45;
+  --rainier-opacity: 0.6;
+  --back-opacity: 0.55;
+  --detail-opacity: 0.55;
+  --snow-fill: 0.22;
+}
+
+/* Layers */
+.skylines .solid path {
+  fill: hsl(var(--background));
+}
+
+.skylines .far {
+  opacity: var(--far-opacity);
+}
+
+.skylines .back {
+  stroke-width: 1;
+  opacity: var(--back-opacity);
+}
+
+.skylines .mid {
+  opacity: 0.8;
+}
+
+.skylines .detail {
+  stroke-width: 0.7;
+  opacity: var(--detail-opacity);
+}
+
+.skylines .rainier {
+  opacity: var(--rainier-opacity);
+}
+
+.skylines .rainier .snow {
+  fill: currentColor;
+  fill-opacity: var(--snow-fill);
+  stroke-width: 0.7;
+  stroke-opacity: 0.7;
+}
+
+/* Fade each city out toward the centre of the page. */
+.skylines .skyline-left {
+  mask-image: linear-gradient(to right, black 50%, transparent 100%);
+}
+
+.skylines .skyline-right {
+  mask-image: linear-gradient(to left, black 50%, transparent 100%);
+}
+
+/* Entrance */
+@media (prefers-reduced-motion: no-preference) {
+  .skylines .skyline {
+    animation: skyline-in 1.2s ease-out 0.3s both;
+  }
+}
+
+@keyframes skyline-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  to {
+    opacity: var(--skyline-opacity);
+    translate: 0 0;
+  }
+}
