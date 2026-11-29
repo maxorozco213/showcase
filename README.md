@@ -36,8 +36,25 @@ pnpm install
 pnpm dev          # dev server
 pnpm build        # static build to dist/
 pnpm preview      # serve the build
-pnpm check        # typecheck
+pnpm check        # astro sync + typecheck
+pnpm test         # unit tests (vitest)
+pnpm check:links  # verify internal links in dist/ (after build)
 ```
+
+## CI and deployment
+`.github/workflows/ci.yml` runs typecheck, tests, build, and the link check on
+pushes and PRs to `master`.
+
+`.github/workflows/deploy.yml` is a manual (`workflow_dispatch`) deploy from
+`master`: it reruns CI, joins the tailnet, and runs `scripts/remote-deploy.sh`
+on the host over Tailscale SSH. That fast-forwards the host checkout to the
+exact commit and runs `scripts/prod-docker-up.sh`, which builds the nginx image
+(`Dockerfile`, `deploy/nginx.conf`) and starts `docker-compose.prod.yml`
+(web + cloudflared).
+
+Required repository secrets: `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`,
+`TS_DEPLOY_HOST`, `TS_DEPLOY_PATH`, `TS_DEPLOY_USER`. On the host, set
+`CLOUDFLARE_TUNNEL_TOKEN` (and optionally `SHOWCASE_BIND_ADDRESS`/`SHOWCASE_PORT`).
 
 ## Secret scanning
 Commits and pushes are checked with [TruffleHog](https://github.com/trufflesecurity/trufflehog)
