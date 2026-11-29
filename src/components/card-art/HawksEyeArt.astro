@@ -1,77 +1,94 @@
 ---
 /**
- * Card art for Hawk's Eye: a camera's rear screen in playback, showing a shot
- * of a hawk at sunset with the focus point, exposure and RGB histogram.
+ * Card art for Hawk's Eye: a mirrorless camera's viewfinder, framing misty
+ * ridges at dawn with the focus point on the far peak.
  */
-
-// RGB histogram: three overlapping curves, as heights across 64 bins.
-const bins = 64;
-const curve = (peaks: [number, number, number][]) =>
-  Array.from({ length: bins }, (_, i) =>
-    peaks.reduce((sum, [at, width, height]) => sum + height * Math.exp(-(((i - at) / width) ** 2)), 0),
-  );
-const toPath = (values: number[], w: number, h: number) =>
-  `M0 ${h} ` +
-  values.map((v, i) => `L${((i / (bins - 1)) * w).toFixed(1)} ${(h - Math.min(v, 1) * h).toFixed(1)}`).join(" ") +
-  ` L${w} ${h} Z`;
-
-const histogram = [
-  { fill: "#ef4444", path: toPath(curve([[14, 6, 0.55], [44, 8, 0.9], [56, 4, 0.5]]), 84, 30) },
-  { fill: "#22c55e", path: toPath(curve([[10, 5, 0.7], [30, 9, 0.6], [48, 5, 0.35]]), 84, 30) },
-  { fill: "#3b82f6", path: toPath(curve([[18, 7, 0.95], [36, 6, 0.4], [52, 5, 0.25]]), 84, 30) },
+const ridges = [
+  { fill: "#a9b7c9", d: "M0 92 L40 84 L86 90 L130 78 L176 86 L220 74 L268 84 L312 76 L360 86 L400 80 V192 H0 Z" },
+  { fill: "#8495ad", d: "M0 108 L50 96 L104 104 L150 92 L210 102 L262 90 L318 100 L370 94 L400 98 V192 H0 Z" },
+  { fill: "#5f708b", d: "M0 124 L44 116 L96 122 L160 108 L214 118 L276 106 L330 116 L400 110 V192 H0 Z" },
+  { fill: "#3e4c66", d: "M0 142 L70 130 L130 138 L196 126 L262 136 L330 124 L400 132 V192 H0 Z" },
+  { fill: "#253047", d: "M0 160 L90 148 L170 156 L250 144 L330 154 L400 148 V192 H0 Z" },
 ];
+
+// Exposure meter ticks from -3 to +3 in thirds.
+const ticks = Array.from({ length: 19 }, (_, i) => i - 9);
 ---
 
 <svg class="art" viewBox="0 0 400 192" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-  <!-- The photo -->
-  <rect width="400" height="192" fill="#4c1d95"></rect>
-  <rect y="34" width="400" height="36" fill="#7e22ce"></rect>
-  <rect y="70" width="400" height="30" fill="#db2777"></rect>
-  <rect y="100" width="400" height="22" fill="#f97316"></rect>
-  <circle cx="292" cy="122" r="22" fill="#fde68a"></circle>
-  <path d="M0 126 L60 112 L120 122 L190 104 L250 118 L320 108 L400 120 V192 H0 Z" fill="#3b0764"></path>
-  <path d="M0 150 L80 136 L170 148 L260 132 L340 144 L400 138 V192 H0 Z" fill="#1e1b4b"></path>
+  <defs>
+    <linearGradient id="he-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fa6bd"></stop>
+      <stop offset="0.55" stop-color="#d3d6da"></stop>
+      <stop offset="1" stop-color="#f0d6bf"></stop>
+    </linearGradient>
+  </defs>
 
-  <!-- A hawk gliding -->
-  <g transform="translate(168 64) rotate(-8)" fill="#1e1033">
-    <path
-      d="M0 0 C-8 -3 -18 -9 -34 -8 C-28 -6 -22 -2 -16 -1 C-24 0 -30 3 -34 4 C-22 6 -10 4 -4 3 L-2 9 L2 9 L4 3 C10 4 22 6 34 4 C30 3 24 0 16 -1 C22 -2 28 -6 34 -8 C18 -9 8 -3 0 0 Z"
-    ></path>
-    <circle cx="0" cy="-1" r="2.6"></circle>
+  <!-- The scene -->
+  <rect width="400" height="192" fill="url(#he-sky)"></rect>
+  <circle cx="300" cy="88" r="16" fill="#f8e6cf" opacity="0.9"></circle>
+  {ridges.map(({ fill, d }) => <path d={d} fill={fill} />)}
+
+  <!-- A stand of pines on a near ridge -->
+  <g fill="#3a4862">
+    {
+      [
+        [120, 113, 0.8],
+        [130, 111, 1.05],
+        [141, 112, 0.75],
+      ].map(([x, y, s]) => (
+        <path d={`M${x} ${y - 22 * s} L${x - 6 * s} ${y - 8 * s} H${x - 3 * s} L${x - 8 * s} ${y} H${x + 8 * s} L${x + 3 * s} ${y - 8 * s} H${x + 6 * s} Z`} />
+      ))
+    }
   </g>
 
-  <!-- Screen overlay -->
+  <!-- Viewfinder overlay -->
   <g class="hud">
-    <!-- Focus point -->
-    <g transform="translate(168 64)" class="focus" fill="none">
-      <path d="M-24 -12 v-6 h7 M17 -18 h7 v6 M24 12 v6 h-7 M-17 18 h-7 v-6"></path>
+    <!-- Focus point on the far peak -->
+    <g transform="translate(220 68)" class="track" fill="none">
+      <path d="M-30 -14 v-6 h8 M22 -20 h8 v6 M30 14 v6 h-8 M-22 20 h-8 v-6"></path>
     </g>
 
-    <!-- Top bar -->
-    <rect width="400" height="22" fill="rgb(0 0 0 / 0.45)"></rect>
-    <g class="mono">
-      <polygon points="14,7 14,15 21,11" fill="#fff"></polygon>
-      <text x="28" y="14.5">0412/1286</text>
-      <text x="200" y="14.5" text-anchor="middle" class="dim">HWK_0412.RAW</text>
-      <g transform="translate(360 6)">
-        <rect width="20" height="10" rx="1.5" fill="none" stroke="#fff" stroke-width="1"></rect>
-        <rect x="20.5" y="3" width="2" height="4" fill="#fff"></rect>
-        <rect x="2" y="2" width="12" height="6" fill="#4ade80"></rect>
+    <!-- Level -->
+    <g transform="translate(200 102)" class="level">
+      <line x1="-58" x2="-22" y1="0" y2="0"></line>
+      <line x1="22" x2="58" y1="0" y2="0"></line>
+      <line x1="-6" x2="6" y1="0" y2="0"></line>
+    </g>
+
+    <!-- Top row -->
+    <g class="txt">
+      <rect x="12" y="9" width="17" height="14" rx="2" class="box"></rect>
+      <text x="20.5" y="20" text-anchor="middle" class="strong">M</text>
+      <text x="38" y="20">AF-C</text>
+      <text x="74" y="20">RAW</text>
+      <text x="352" y="20" text-anchor="end">1286</text>
+      <g transform="translate(358 10)">
+        <rect width="20" height="10" rx="1.5" class="box"></rect>
+        <rect x="20.5" y="3" width="2" height="4" class="solid"></rect>
+        <rect x="2" y="2" width="12" height="6" class="solid"></rect>
       </g>
     </g>
 
     <!-- Exposure -->
-    <g transform="translate(14 44)" class="mono">
-      <text class="big">1/2000</text>
-      <text y="16" class="big">f/5.6</text>
-      <text y="32">ISO 800</text>
-      <text y="45" class="dim">400mm</text>
-    </g>
-
-    <!-- RGB histogram -->
-    <g transform="translate(302 32)">
-      <rect x="-4" y="-4" width="92" height="38" rx="2" fill="rgb(0 0 0 / 0.45)"></rect>
-      {histogram.map(({ fill, path }) => <path d={path} fill={fill} opacity="0.75" style="mix-blend-mode: screen" />)}
+    <g transform="translate(0 128)" class="txt">
+      <text x="18" class="strong big">1/2000</text>
+      <text x="78" class="strong big">F5.6</text>
+      <g transform="translate(200 -4)">
+        {
+          ticks.map((t) => (
+            <line
+              x1={t * 5}
+              x2={t * 5}
+              y1={t % 3 === 0 ? -5 : -2.5}
+              y2="0"
+              class="tick"
+            />
+          ))
+        }
+        <polygon points="-3.5,5 3.5,5 0,1" class="solid"></polygon>
+      </g>
+      <text x="382" text-anchor="end" class="strong big">ISO 800</text>
     </g>
   </g>
 </svg>
@@ -83,34 +100,61 @@ const histogram = [
     display: block;
   }
 
-  .mono {
-    font-family: var(--font-mono);
+  .txt {
+    font-family: var(--font-sans);
     font-size: 9.5px;
+    font-weight: 500;
     fill: #fff;
+    paint-order: stroke;
+    stroke: rgb(0 0 0 / 0.45);
+    stroke-width: 2px;
+    stroke-linejoin: round;
   }
 
-  .big {
-    font-size: 13px;
+  .strong {
     font-weight: 600;
   }
 
-  .dim {
-    fill: rgb(255 255 255 / 0.7);
+  .big {
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
   }
 
-  .focus {
-    stroke: #4ade80;
+  .box {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1;
+    paint-order: normal;
+  }
+
+  .solid {
+    fill: #fff;
+    stroke: none;
+  }
+
+  .tick {
+    stroke: #fff;
+    stroke-width: 1;
+  }
+
+  .level line {
+    stroke: rgb(255 255 255 / 0.8);
+    stroke-width: 1;
+  }
+
+  .track {
+    stroke: #6ee76e;
     stroke-width: 1.6;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .focus {
+    .track {
       transition: scale 300ms ease;
       transform-box: fill-box;
       transform-origin: center;
     }
 
-    :global([data-app-card]:hover) .focus {
+    :global([data-app-card]:hover) .track {
       scale: 0.85;
     }
   }
