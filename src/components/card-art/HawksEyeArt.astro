@@ -1,14 +1,32 @@
 ---
 /**
  * Card art for Hawk's Eye: a mirrorless camera's viewfinder, framing misty
- * ridges at dawn with the focus point on the far peak.
+ * ridges at sunset with the focus point on the far peak.
  */
+type Point = [number, number];
+
+/** A ridge through `points`, drawn as a smooth curve (Catmull-Rom as cubic Béziers). */
+function ridge(points: Point[]): string {
+  const p = [points[0], ...points, points[points.length - 1]];
+  let d = `M${p[1][0]} ${p[1][1]}`;
+  for (let i = 1; i < p.length - 2; i++) {
+    const [x0, y0] = p[i - 1];
+    const [x1, y1] = p[i];
+    const [x2, y2] = p[i + 1];
+    const [x3, y3] = p[i + 2];
+    const c1 = [x1 + (x2 - x0) / 6, y1 + (y2 - y0) / 6];
+    const c2 = [x2 - (x3 - x1) / 6, y2 - (y3 - y1) / 6];
+    d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${x2} ${y2}`;
+  }
+  return `${d} V192 H0 Z`;
+}
+
 const ridges = [
-  { fill: "#a9b7c9", d: "M0 92 L40 84 L86 90 L130 78 L176 86 L220 74 L268 84 L312 76 L360 86 L400 80 V192 H0 Z" },
-  { fill: "#8495ad", d: "M0 108 L50 96 L104 104 L150 92 L210 102 L262 90 L318 100 L370 94 L400 98 V192 H0 Z" },
-  { fill: "#5f708b", d: "M0 124 L44 116 L96 122 L160 108 L214 118 L276 106 L330 116 L400 110 V192 H0 Z" },
-  { fill: "#3e4c66", d: "M0 142 L70 130 L130 138 L196 126 L262 136 L330 124 L400 132 V192 H0 Z" },
-  { fill: "#253047", d: "M0 160 L90 148 L170 156 L250 144 L330 154 L400 148 V192 H0 Z" },
+  { fill: "#a886a0", d: ridge([[0, 92], [40, 84], [86, 90], [130, 78], [176, 86], [220, 74], [268, 84], [312, 76], [360, 86], [400, 80]]) },
+  { fill: "#7f6c8f", d: ridge([[0, 108], [50, 96], [104, 104], [150, 92], [210, 102], [262, 90], [318, 100], [370, 94], [400, 98]]) },
+  { fill: "#5b557a", d: ridge([[0, 124], [44, 116], [96, 122], [160, 108], [214, 118], [276, 106], [330, 116], [400, 110]]) },
+  { fill: "#3d3d5e", d: ridge([[0, 142], [70, 130], [130, 138], [196, 126], [262, 136], [330, 124], [400, 132]]) },
+  { fill: "#262842", d: ridge([[0, 160], [90, 148], [170, 156], [250, 144], [330, 154], [400, 148]]) },
 ];
 
 // Exposure meter ticks from -3 to +3 in thirds.
@@ -18,19 +36,28 @@ const ticks = Array.from({ length: 19 }, (_, i) => i - 9);
 <svg class="art" viewBox="0 0 400 192" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs>
     <linearGradient id="he-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#8fa6bd"></stop>
-      <stop offset="0.55" stop-color="#d3d6da"></stop>
-      <stop offset="1" stop-color="#f0d6bf"></stop>
+      <stop offset="0" stop-color="#4b5788"></stop>
+      <stop offset="0.3" stop-color="#9a6f93"></stop>
+      <stop offset="0.5" stop-color="#e48a74"></stop>
+      <stop offset="0.62" stop-color="#f6b064"></stop>
+      <stop offset="0.75" stop-color="#ffd89a"></stop>
     </linearGradient>
+    <radialGradient id="he-sun-glow">
+      <stop offset="0" stop-color="#fff1c9" stop-opacity="0.85"></stop>
+      <stop offset="0.35" stop-color="#ffd089" stop-opacity="0.45"></stop>
+      <stop offset="1" stop-color="#ffb56b" stop-opacity="0"></stop>
+    </radialGradient>
   </defs>
 
   <!-- The scene -->
   <rect width="400" height="192" fill="url(#he-sky)"></rect>
-  <circle cx="300" cy="88" r="16" fill="#f8e6cf" opacity="0.9"></circle>
+  <!-- Sun setting behind the far ridge -->
+  <circle cx="296" cy="84" r="64" fill="url(#he-sun-glow)"></circle>
+  <circle cx="296" cy="84" r="20" fill="#fff0c4"></circle>
   {ridges.map(({ fill, d }) => <path d={d} fill={fill} />)}
 
   <!-- A stand of pines on a near ridge -->
-  <g fill="#3a4862">
+  <g fill="#3a3858">
     {
       [
         [120, 113, 0.8],
