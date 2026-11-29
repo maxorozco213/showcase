@@ -1,0 +1,42 @@
+---
+name: Showcase
+tagline: This portfolio, built as a static Astro site
+description: A static portfolio where each project is an MDX write-up with diagrams, a code viewer that browses the repository with Monaco, and hand-drawn card art. Deployed from GitHub Actions over Tailscale to an nginx container behind a Cloudflare Tunnel.
+category: Web Apps
+repoUrl: https://github.com/maxorozco213/showcase
+techStack: [Astro, TypeScript, Tailwind CSS, MDX, Monaco, Mermaid, Docker, Nginx]
+accentColor: cyan
+featured: false
+sortOrder: 4
+---
+
+## Overview
+
+The site you are looking at. Every project is a single MDX file: its frontmatter fills the card on the home page, and its body becomes the write-up on the project page.
+
+The build is fully static. Anything heavy, such as Mermaid diagrams or the Monaco code viewer, is only loaded in the browser on the pages and tabs that use it.
+
+## Architecture
+
+<Diagram
+  title="From commit to production"
+  caption="CI runs on every push and pull request. Deploys are started by hand from master and build on the host itself, so no image registry is involved."
+  code={`
+flowchart LR
+  dev([Push to master]) --> ci[GitHub Actions CI<br/>typecheck · tests · build · links]
+  ci --> deploy[Deploy workflow]
+  deploy -->|Tailscale SSH| host[Host checkout<br/>fast-forward to commit]
+  host --> build[Docker build<br/>Astro → nginx image]
+  build --> web[nginx container]
+  tunnel[cloudflared] --> web
+  visitor([Visitor]) --> tunnel
+`}
+/>
+
+## Highlights
+
+- Projects are an Astro content collection, validated with a Zod schema, so a typo in frontmatter fails the build
+- Write-ups can embed Mermaid diagrams with a full-screen zoomable view, and tabbed code snippets highlighted at build time
+- A Code tab on each project page browses the GitHub repository in a read-only Monaco editor, loaded only when the tab is opened
+- Card illustrations are inline SVG drawn against the site's theme tokens, so they follow the light and dark themes
+- Commits and pushes are scanned for secrets with TruffleHog through git hooks

@@ -5,6 +5,7 @@ import { buttonClasses, toTestIdSlug } from "@/lib/ui";
 import CellarArt from "@/components/card-art/CellarArt.astro";
 import HawksEyeArt from "@/components/card-art/HawksEyeArt.astro";
 import ProjectScriptsArt from "@/components/card-art/ProjectScriptsArt.astro";
+import ShowcaseArt from "@/components/card-art/ShowcaseArt.astro";
 import SystemWatchArt from "@/components/card-art/SystemWatchArt.astro";
 
 interface Props {
@@ -24,20 +25,21 @@ const cardArt: Record<string, typeof CellarArt> = {
   cellar: CellarArt,
   "hawks-eye": HawksEyeArt,
   projectsripts: ProjectScriptsArt,
+  showcase: ShowcaseArt,
   "system-watch": SystemWatchArt,
 };
 const Art = cardArt[app.id];
 ---
 
 <div
-  class="reveal-card"
+  class="reveal-card h-full"
   data-reveal
   data-app-card
   data-category={app.category}
   data-testid={`card-app-${app.id}`}
   style={`--reveal-delay:${index * 80}ms;`}
 >
-  <div class="relative rounded-md border border-border/60 bg-card hover-elevate active-elevate-2">
+  <div class="relative h-full flex flex-col rounded-md border border-border/60 bg-card hover-elevate active-elevate-2">
     <div class="relative h-48 rounded-t-md overflow-hidden">
       {
         app.imageUrl ? (
@@ -70,7 +72,7 @@ const Art = cardArt[app.id];
       </div>
     </div>
 
-    <div class="p-5">
+    <div class="p-5 flex flex-1 flex-col">
       <h3 class="text-lg font-semibold text-foreground mb-1.5" data-testid={`text-app-name-${app.id}`}>
         <a href={detailsUrl} class="hover:text-primary transition-colors">{app.name}</a>
       </h3>
@@ -99,7 +101,7 @@ const Art = cardArt[app.id];
         )
       }
 
-      <div class="flex items-center gap-2 flex-wrap pt-2 border-t border-border/40">
+      <div class="mt-auto flex items-center gap-2 flex-wrap pt-2 border-t border-border/40">
         <a
           href={detailsUrl}
           class={buttonClasses({ variant: "outline", size: "sm" })}

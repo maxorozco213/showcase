@@ -42,7 +42,7 @@ const inactiveFilterClass = buttonClasses({ variant: "outline", size: "sm" });
     )
   }
 
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" data-app-grid-cards>
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 auto-rows-fr gap-6" data-app-grid-cards>
     {sorted.map((app, i) => <AppCard app={app} index={i} />)}
   </div>
 

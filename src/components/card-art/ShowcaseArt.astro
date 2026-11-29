@@ -1,0 +1,155 @@
+---
+/** Card art for Showcase: this home page in a browser window, itself included. */
+const cards = [
+  { x: 0, y: 0, color: "#34d399", kind: "bars" },
+  { x: 1, y: 0, color: "#a78bfa", kind: "sunset" },
+  { x: 2, y: 0, color: "#f472b6", kind: "paper" },
+  { x: 0, y: 1, color: "#fbbf24", kind: "terminal" },
+  { x: 1, y: 1, color: "#22d3ee", kind: "self" },
+];
+const CARD_W = 98;
+const CARD_H = 66;
+const GAP = 10;
+---
+
+<svg class="art" viewBox="0 0 400 192" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <g transform="translate(36 14)">
+    <!-- Browser window -->
+    <rect width="328" height="200" rx="8" class="window"></rect>
+    <path d="M0 8 a8 8 0 0 1 8 -8 h312 a8 8 0 0 1 8 8 v12 h-328 Z" class="bar"></path>
+    <circle cx="12" cy="10" r="3" fill="#f87171"></circle>
+    <circle cx="22" cy="10" r="3" fill="#fbbf24"></circle>
+    <circle cx="32" cy="10" r="3" fill="#34d399"></circle>
+    <rect x="104" y="4.5" width="120" height="11" rx="5.5" class="url"></rect>
+    <text x="164" y="12.5" text-anchor="middle" class="mono tiny">showcase / #projects</text>
+
+    <!-- Filter chips -->
+    <g transform="translate(14 30)">
+      <rect width="22" height="11" rx="3" fill="#22d3ee"></rect>
+      <text x="11" y="8" text-anchor="middle" class="mono tiny strong">All</text>
+      <rect x="27" width="44" height="11" rx="3" class="chip"></rect>
+      <text x="49" y="8" text-anchor="middle" class="mono tiny">Web Apps</text>
+      <rect x="76" width="62" height="11" rx="3" class="chip"></rect>
+      <text x="107" y="8" text-anchor="middle" class="mono tiny">Dev Tools</text>
+    </g>
+
+    <!-- Project grid -->
+    <g transform="translate(14 50)">
+      {
+        cards.map(({ x, y, color, kind }) => (
+          <g transform={`translate(${x * (CARD_W + GAP)} ${y * (CARD_H + GAP)})`}>
+            <rect width={CARD_W} height={CARD_H} rx="4" class="card" />
+            <g>
+              {kind === "bars" && (
+                <g transform="translate(8 12)">
+                  {Array.from({ length: 16 }, (_, i) => (
+                    <rect x={i * 5.2} width="3" height="12" rx="0.5" fill={i === 11 ? "#fbbf24" : color} opacity={i === 11 ? 1 : 0.75} />
+                  ))}
+                </g>
+              )}
+              {kind === "sunset" && (
+                <g>
+                  <path d={`M0 4 a4 4 0 0 1 4 -4 h${CARD_W - 8} a4 4 0 0 1 4 4 v28 h-${CARD_W} Z`} fill="#9a6f93" />
+                  <rect y="16" width={CARD_W} height="10" fill="#e48a74" />
+                  <circle cx="70" cy="24" r="6" fill="#fff0c4" />
+                  <path d={`M0 32 V26 Q20 20 40 25 T80 23 T${CARD_W} 25 V32 Z`} fill="#3d3d5e" />
+                </g>
+              )}
+              {kind === "paper" && (
+                <g transform="rotate(-4 49 16)">
+                  <rect x="22" y="5" width="54" height="24" rx="1" fill="#f6efe4" />
+                  <rect x="28" y="10" width="26" height="2.5" rx="1" fill="#7a1335" />
+                  <rect x="28" y="16" width="38" height="1.5" rx="0.75" fill="#c9b3b6" />
+                  <rect x="28" y="21" width="32" height="1.5" rx="0.75" fill="#c9b3b6" />
+                  <circle cx="68" cy="11" r="3.5" fill="none" stroke="#db2777" stroke-width="0.8" />
+                </g>
+              )}
+              {kind === "terminal" && (
+                <g transform="translate(8 6)">
+                  <rect width="60" height="24" rx="2" class="term" />
+                  <rect x="4" y="5" width="3" height="2.5" fill={color} />
+                  <rect x="9" y="5" width="22" height="2.5" class="ink" />
+                  <rect x="4" y="11" width="30" height="2" class="ink faint" />
+                  <rect x="4" y="16" width="26" height="2" class="ink faint" />
+                  <rect x="64" y="2" width="18" height="6" rx="1.5" fill={color} />
+                </g>
+              )}
+              {kind === "self" && (
+                <g transform="translate(18 5)">
+                  <rect width="62" height="26" rx="2" class="window inner" />
+                  <rect width="62" height="5" rx="2" class="bar" />
+                  <rect x="4" y="8" width="6" height="2.5" rx="1" fill={color} />
+                  {[0, 1, 2].map((i) => (
+                    <rect x={4 + i * 19} y="13" width="16" height="10" rx="1" class="chip" />
+                  ))}
+                </g>
+              )}
+            </g>
+            <rect x="8" y="40" width="44" height="4" rx="2" class="ink" />
+            <rect x="8" y="49" width="70" height="3" rx="1.5" class="ink faint" />
+            <rect x="8" y="56" width="58" height="3" rx="1.5" class="ink faint" />
+            <circle cx={CARD_W - 10} cy="42" r="2.5" fill={color} />
+          </g>
+        ))
+      }
+    </g>
+  </g>
+</svg>
+
+<style>
+  .art {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .window {
+    fill: hsl(var(--background));
+    stroke: hsl(var(--border));
+  }
+
+  .window.inner {
+    fill: hsl(var(--background));
+  }
+
+  .bar {
+    fill: hsl(var(--muted) / 0.8);
+  }
+
+  .url,
+  .chip {
+    fill: hsl(var(--muted) / 0.6);
+  }
+
+  .card {
+    fill: hsl(var(--card));
+    stroke: hsl(var(--border));
+  }
+
+  .term {
+    fill: hsl(var(--background));
+    stroke: hsl(var(--border));
+  }
+
+  .ink {
+    fill: hsl(var(--foreground) / 0.75);
+  }
+
+  .ink.faint {
+    fill: hsl(var(--muted-foreground) / 0.5);
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+  }
+
+  .tiny {
+    font-size: 6.5px;
+    fill: hsl(var(--muted-foreground));
+  }
+
+  .tiny.strong {
+    fill: #083344;
+    font-weight: 600;
+  }
+</style>

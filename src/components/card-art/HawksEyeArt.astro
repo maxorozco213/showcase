@@ -72,12 +72,14 @@ const ticks = Array.from({ length: 19 }, (_, i) => i - 9);
   <!-- Viewfinder overlay -->
   <g class="hud">
     <!-- Focus point on the far peak -->
-    <g transform="translate(220 68)" class="track" fill="none">
-      <path d="M-30 -14 v-6 h8 M22 -20 h8 v6 M30 14 v6 h-8 M-22 20 h-8 v-6"></path>
+    <g transform="translate(206 86)">
+      <g class="track" fill="none">
+        <path d="M-30 -14 v-6 h8 M22 -20 h8 v6 M30 14 v6 h-8 M-22 20 h-8 v-6"></path>
+      </g>
     </g>
 
     <!-- Level -->
-    <g transform="translate(200 102)" class="level">
+    <g transform="translate(200 113)" class="level">
       <line x1="-58" x2="-22" y1="0" y2="0"></line>
       <line x1="22" x2="58" y1="0" y2="0"></line>
       <line x1="-6" x2="6" y1="0" y2="0"></line>
@@ -89,18 +91,18 @@ const ticks = Array.from({ length: 19 }, (_, i) => i - 9);
       <text x="20.5" y="20" text-anchor="middle" class="strong">M</text>
       <text x="38" y="20">AF-C</text>
       <text x="74" y="20">RAW</text>
-      <text x="352" y="20" text-anchor="end">1286</text>
+      <text x="352" y="20" text-anchor="end">80%</text>
       <g transform="translate(358 10)">
         <rect width="20" height="10" rx="1.5" class="box"></rect>
         <rect x="20.5" y="3" width="2" height="4" class="solid"></rect>
-        <rect x="2" y="2" width="12" height="6" class="solid"></rect>
+        <rect x="2" y="2" width="13" height="6" class="solid"></rect>
       </g>
     </g>
 
     <!-- Exposure -->
     <g transform="translate(0 128)" class="txt">
       <text x="18" class="strong big">1/2000</text>
-      <text x="78" class="strong big">F5.6</text>
+      <text x="78" class="strong big">F12</text>
       <g transform="translate(200 -4)">
         {
           ticks.map((t) => (
@@ -115,7 +117,7 @@ const ticks = Array.from({ length: 19 }, (_, i) => i - 9);
         }
         <polygon points="-3.5,5 3.5,5 0,1" class="solid"></polygon>
       </g>
-      <text x="382" text-anchor="end" class="strong big">ISO 800</text>
+      <text x="382" text-anchor="end" class="strong big">ISO AUTO</text>
     </g>
   </g>
 </svg>
@@ -176,13 +178,29 @@ const ticks = Array.from({ length: 19 }, (_, i) => i - 9);
 
   @media (prefers-reduced-motion: no-preference) {
     .track {
-      transition: scale 300ms ease;
       transform-box: fill-box;
       transform-origin: center;
     }
 
+    /* Lock on: the box closes in, then turns bolder. */
     :global([data-app-card]:hover) .track {
+      animation: he-lock 600ms ease-out forwards;
+    }
+  }
+
+  @keyframes he-lock {
+    0% {
+      scale: 1;
+    }
+    70% {
       scale: 0.85;
+      stroke-width: 1.6;
+      stroke: #6ee76e;
+    }
+    100% {
+      scale: 0.85;
+      stroke-width: 3;
+      stroke: #8dff8d;
     }
   }
 </style>
