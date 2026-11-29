@@ -1,242 +1,373 @@
 ---
 /**
  * Line drawings behind the hero, reading from Los Angeles (orange, left) to
- * Seattle (blue, right). Landmarks sit on the outer edges and each downtown
- * faces the centre, where both fade out so the name stays clear. Buildings are
- * filled with the page background so overlapping outlines stay clean.
+ * Seattle (blue, right). Each city is drawn in its final orientation: x = 0 is
+ * the outer edge for LA and the centre side for Seattle. Landmarks sit toward
+ * the outer edges, and both cities fade out toward the centre so the name
+ * stays clear.
  *
- * Each city is drawn with its landmark at the left and then mirrored into
- * place, so the coordinates below read left to right from the outer edge.
+ * Layers, back to front: far (mountains), back (a faint row of towers), mid
+ * (near hills), front (landmark towers). Shapes from the back row forward are
+ * filled with the page background, so nearer outlines hide what is behind them.
  */
 const GROUND = 250;
+const f = (n: number) => Number(n.toFixed(1));
 
 /** Horizontal floor lines across a tower, every `step` units. */
-function floors(x1: number, x2: number, top: number, step = 12, bottom = GROUND - 4): string {
+function floors(x1: number, x2: number, top: number, step = 8, bottom = GROUND - 3): string {
   let d = "";
-  for (let y = top + step; y < bottom; y += step) d += `M${x1} ${y} H${x2} `;
+  for (let y = top + step; y < bottom; y += step) d += `M${x1} ${f(y)} H${x2} `;
   return d.trim();
 }
 
-/** A palm tree: a gently curved, ringed trunk and drooping fronds. */
-function palm(x: number, height: number, lean: number): string[] {
-  const topX = x + lean;
-  const topY = GROUND - height;
-  const trunk = `M${x} ${GROUND} Q${x + lean * 0.15} ${GROUND - height * 0.5} ${topX} ${topY}`;
-  const rings = Array.from({ length: 6 }, (_, i) => {
-    const t = (i + 1) / 7;
-    const rx = x + lean * t * t;
-    const ry = GROUND - height * t;
-    return `M${rx - 1.6} ${ry} H${rx + 1.6}`;
-  });
-  const fronds = [
-    [-30, 16],
-    [-26, 2],
-    [-14, -10],
-    [0, -14],
-    [14, -10],
-    [26, 2],
-    [30, 16],
-  ].map(([dx, dy]) => `M${topX} ${topY} Q${topX + dx * 0.6} ${topY + Math.min(dy, 0) - 10} ${topX + dx} ${topY + dy}`);
-  return [trunk, ...rings, ...fronds];
+/** Vertical mullion lines across a tower, every `step` units. */
+function mullions(x1: number, x2: number, top: number, step = 5, bottom = GROUND): string {
+  let d = "";
+  for (let x = x1 + step; x < x2 - 0.5; x += step) d += `M${f(x)} ${top} V${bottom} `;
+  return d.trim();
 }
 
-// Space Needle, centred on NX: legs pinch at the waist and flare to the top house.
-const NX = 70;
-const needle = {
-  legs: [
-    `M${NX - 19} ${GROUND} Q${NX - 6} 214 ${NX - 5} 190 Q${NX - 5} 140 ${NX - 11} 92`,
-    `M${NX - 13} ${GROUND} Q${NX - 3} 214 ${NX - 2.5} 190 Q${NX - 2.5} 140 ${NX - 7} 92`,
-    `M${NX + 19} ${GROUND} Q${NX + 6} 214 ${NX + 5} 190 Q${NX + 5} 140 ${NX + 11} 92`,
-    `M${NX + 13} ${GROUND} Q${NX + 3} 214 ${NX + 2.5} 190 Q${NX + 2.5} 140 ${NX + 7} 92`,
+/** A palm tree: a gently curved, ringed trunk and slim drooping leaves. */
+function palm(x: number, height: number, lean: number) {
+  const topX = x + lean;
+  const topY = GROUND - height;
+  const trunk = `M${x} ${GROUND} Q${f(x + lean * 0.15)} ${f(GROUND - height * 0.5)} ${f(topX)} ${f(topY)}`;
+  const rings = Array.from({ length: 7 }, (_, i) => {
+    const t = (i + 1) / 8;
+    const rx = x + lean * t * t;
+    const ry = GROUND - height * t;
+    return `M${f(rx - 1.5)} ${f(ry)} H${f(rx + 1.5)}`;
+  }).join(" ");
+  // Leaves fan around the crown; the more sideways a leaf points, the more it droops.
+  const leaves = [192, 208, 228, 250, 272, 290, 312, 332, 348].map((deg) => {
+    const a = (deg * Math.PI) / 180;
+    const [cx, cy] = [Math.cos(a), Math.sin(a)];
+    const length = 25;
+    const droop = (1 - Math.abs(cy)) * 15;
+    const endX = topX + cx * length;
+    const endY = topY + cy * length + droop;
+    const midX = topX + cx * length * 0.55;
+    const midY = topY + cy * length * 0.55 - 3;
+    const [nx, ny] = [-cy * 2.4, cx * 2.4];
+    return `M${f(topX)} ${f(topY)} Q${f(midX + nx)} ${f(midY + ny)} ${f(endX)} ${f(endY)} Q${f(midX - nx)} ${f(midY - ny)} ${f(topX)} ${f(topY)} Z`;
+  });
+  return { trunk, rings, leaves };
+}
+
+/**
+ * Smooth curve segments through `points` (Catmull-Rom as cubic Béziers).
+ * Returned per segment, so a sub-range can be reused to trace part of the
+ * same outline exactly.
+ */
+function smoothSegments(points: [number, number][]): string[] {
+  const p = [points[0], ...points, points[points.length - 1]];
+  const segments: string[] = [];
+  for (let i = 1; i < p.length - 2; i++) {
+    const [x0, y0] = p[i - 1];
+    const [x1, y1] = p[i];
+    const [x2, y2] = p[i + 1];
+    const [x3, y3] = p[i + 2];
+    segments.push(
+      `C${f(x1 + (x2 - x0) / 6)} ${f(y1 + (y2 - y0) / 6)} ${f(x2 - (x3 - x1) / 6)} ${f(y2 - (y3 - y1) / 6)} ${x2} ${y2}`,
+    );
+  }
+  return segments;
+}
+
+/* ---------- Los Angeles ---------- */
+
+const laPalms = [palm(16, 142, 4), palm(38, 116, -5), palm(60, 152, 3), palm(160, 126, -4), palm(180, 102, 5)];
+
+// Griffith Observatory, on the crest of its hill.
+const OX = 110;
+const OY = 177;
+const observatory = {
+  body: [
+    `M${OX - 31} ${OY} V${OY - 4} H${OX + 31} V${OY} Z`, // terrace
+    `M${OX - 30} ${OY - 4} V${OY - 14} H${OX - 22} V${OY - 4} Z`, // west tower
+    `M${OX + 22} ${OY - 4} V${OY - 14} H${OX + 30} V${OY - 4} Z`, // east tower
+    `M${OX - 22} ${OY - 4} V${OY - 10} H${OX - 9} V${OY - 4} Z`, // west wing
+    `M${OX + 9} ${OY - 4} V${OY - 10} H${OX + 22} V${OY - 4} Z`, // east wing
+    `M${OX - 9} ${OY - 4} V${OY - 15} H${OX + 9} V${OY - 4} Z`, // central block
+    `M${OX - 7} ${OY - 15} V${OY - 18} H${OX + 7} V${OY - 15} Z`, // drum
+    `M${OX - 8} ${OY - 18} A8 8 0 0 1 ${OX + 8} ${OY - 18} Z`, // main dome
+    `M${OX - 29} ${OY - 14} A4 4 0 0 1 ${OX - 23} ${OY - 14} Z`, // west dome
+    `M${OX + 23} ${OY - 14} A4 4 0 0 1 ${OX + 29} ${OY - 14} Z`, // east dome
   ],
-  core: `M${NX - 1} ${GROUND} V92 M${NX + 1} ${GROUND} V92`,
-  braces: `M${NX - 6} 190 H${NX + 6} M${NX - 12} 222 H${NX + 12} M${NX - 13} 226 H${NX + 13}`,
-  house: `M${NX - 12} 92 H${NX + 12} L${NX + 25} 82 H${NX - 25} Z`,
-  windows: `M${NX - 20} 86 H${NX + 20}`,
-  halo: `M${NX - 29} 81 H${NX + 29}`,
-  roof: `M${NX - 24} 80 L${NX - 10} 72 H${NX + 10} L${NX + 24} 80 Z`,
-  crown: `M${NX - 9} 72 L${NX - 4} 66 H${NX + 4} L${NX + 9} 72`,
-  spire: `M${NX} 66 V32`,
+  detail: `${mullions(OX - 22, OX - 9, OY - 10, 2.6, OY - 4)} ${mullions(OX + 9, OX + 22, OY - 10, 2.6, OY - 4)} M${OX - 5} ${OY - 12} V${OY - 4} M${OX + 5} ${OY - 12} V${OY - 4} M${OX} ${OY - 26} V${OY - 29}`,
 };
 
-// Seattle Great Wheel.
-const WX = 140;
-const WY = 204;
-const WR = 32;
-const wheelSpokes = Array.from({ length: 16 }, (_, i) => {
-  const a = (i / 16) * Math.PI * 2;
-  return `M${WX} ${WY} L${(WX + Math.cos(a) * WR).toFixed(1)} ${(WY + Math.sin(a) * WR).toFixed(1)}`;
-}).join(" ");
-const gondolas = Array.from({ length: 16 }, (_, i) => {
-  const a = (i / 16) * Math.PI * 2;
-  return [(WX + Math.cos(a) * (WR + 3)).toFixed(1), (WY + Math.sin(a) * (WR + 3)).toFixed(1)];
-});
+/* ---------- Seattle ---------- */
 
-const palms = [...palm(470, 128, -7), ...palm(506, 104, 5), ...palm(540, 140, -4), ...palm(578, 116, 6)];
-const freewayPillars = Array.from({ length: 8 }, (_, i) => 390 + i * 30)
-  .map((x) => `M${x} 236 V${GROUND}`)
+// Mount Rainier, rising behind the waterfront: a broad base, the Liberty Cap
+// shoulder, the summit dome and Point Success, and Little Tahoma on the east flank.
+const rainierOutline: [number, number][] = [
+  [190, 250], [250, 232], [294, 208], [328, 180], [352, 156], [370, 134], [382, 120],
+  [390, 112], [398, 110], [406, 104], [416, 98], [426, 96], [436, 99], [444, 105],
+  [454, 115], [466, 127], [476, 135], [482, 130], [488, 139], [502, 153], [526, 178],
+  [560, 210], [620, 250],
+];
+const rainierSegments = smoothSegments(rainierOutline);
+const rainier = `M${rainierOutline[0][0]} ${rainierOutline[0][1]} ${rainierSegments.join(" ")}`;
+// The snowfield follows the outline from index 3 to 20. Its lower edge is a
+// smooth, uneven line: glacier tongues reach down between rock ridges.
+const snowEdge: [number, number][] = [
+  [516, 180], [506, 188], [494, 174], [484, 186], [470, 166], [458, 182], [446, 170],
+  [436, 192], [426, 168], [414, 184], [402, 164], [390, 178], [378, 160], [366, 172],
+  [352, 166], [340, 178], [330, 181],
+];
+const snowcap = `M${rainierOutline[3][0]} ${rainierOutline[3][1]} ${rainierSegments.slice(3, 20).join(" ")} L${snowEdge[0][0]} ${snowEdge[0][1]} ${smoothSegments(snowEdge).join(" ")} Z`;
+const rainierRidges = "M398 116 L390 136 L394 150 M432 102 L440 124 L436 142 M462 128 L470 150";
+
+// Space Needle, centred on NX.
+const NX = 548;
+const needleLegs = [-1, 1].map((s) => {
+  const x = (dx: number) => f(NX + s * dx);
+  const outer = `M${x(20)} ${GROUND} C${x(10)} 216 ${x(3.6)} 186 ${x(3.6)} 160 C${x(3.6)} 136 ${x(6)} 112 ${x(11)} 97`;
+  const inner = `L${x(8)} 97 C${x(3.6)} 114 ${x(1.8)} 136 ${x(1.8)} 160 C${x(1.8)} 186 ${x(6.5)} 216 ${x(14)} ${GROUND} Z`;
+  return outer + " " + inner;
+});
+const needle = {
+  core: `M${NX - 1.1} ${GROUND} V97 M${NX + 1.1} ${GROUND} V97`,
+  waist: `M${NX - 5} 160 H${NX + 5}`,
+  deck: `M${NX - 13} 217 V213 H${NX + 13} V217 Z`,
+  plinth: `M${NX - 24} ${GROUND} H${NX + 24}`,
+  underside: `M${NX - 11} 98 H${NX + 11} L${NX + 26} 86.5 H${NX - 26} Z`,
+  halo: `M${NX - 29} 86.5 V84 H${NX + 29} V86.5 Z`,
+  level: `M${NX - 25} 84 L${NX - 23} 77 H${NX + 23} L${NX + 25} 84 Z`,
+  windows: mullions(NX - 23, NX + 23, 78.5, 3, 83),
+  roof: `M${NX - 23} 77 L${NX - 11} 70 H${NX + 11} L${NX + 23} 77 Z`,
+  cap: `M${NX - 11} 70 L${NX - 7} 66 H${NX + 7} L${NX + 11} 70 Z`,
+  top: `M${NX - 3} 66 V60 H${NX + 3} V66 Z`,
+  spire: `M${NX - 1.2} 60 L${NX} 26 L${NX + 1.2} 60`,
+};
+
+// Seattle Great Wheel, on a pier.
+const WX = 470;
+const WY = 206;
+const WR = 30;
+const ring = (n: number, r: number) =>
+  Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    return [f(WX + Math.cos(a) * r), f(WY + Math.sin(a) * r)] as const;
+  });
+const wheelSpokes = ring(16, WR - 3)
+  .map(([x, y]) => `M${WX} ${WY} L${x} ${y}`)
   .join(" ");
+const gondolas = ring(16, WR + 2.6);
 ---
 
 <div class="skylines pointer-events-none absolute inset-x-0 top-1/2 -translate-y-[38%] flex justify-between" aria-hidden="true">
-  <!-- Los Angeles: drawn with downtown on the left, mirrored so the palms sit on the outer edge -->
+  <!-- Los Angeles -->
   <svg
     class="skyline skyline-left w-[48%] max-w-[680px] text-orange-500 dark:text-orange-400"
     viewBox="0 0 600 280"
     fill="none"
     stroke="currentColor"
-    stroke-width="1.4"
+    stroke-width="1.3"
     stroke-linejoin="round"
     stroke-linecap="round"
   >
-    <g transform="translate(600 0) scale(-1 1)">
-      <!-- San Gabriel Mountains, with Griffith Observatory on the near ridge -->
-      <path class="far" d="M0 236 L60 214 Q100 196 140 202 L200 176 Q236 160 270 172 L330 150 Q366 138 398 156 L440 176 Q470 186 500 178 L540 168 Q570 164 600 176"></path>
-      <path class="far" d="M210 186 L240 196 M346 160 L360 176 M380 150 L392 168 M520 174 L530 186"></path>
-      <g class="solid far">
-        <path d="M452 181 H500 V174 H452 Z"></path>
-        <path d="M466 174 A10 10 0 0 1 486 174"></path>
-        <path d="M455 174 A4.5 4.5 0 0 1 464 174 M488 174 A4.5 4.5 0 0 1 497 174"></path>
-        <path d="M476 164 V160"></path>
-      </g>
-
-      <g class="solid">
-        <!-- City National towers -->
-        <path d="M92 250 V140 H120 V250"></path>
-        <path d="M124 250 V140 H152 V250"></path>
-        <path class="detail" d={floors(92, 120, 140, 10)}></path>
-        <path class="detail" d={floors(124, 152, 140, 10)}></path>
-
-        <!-- Aon Center, pinstriped -->
-        <path d="M160 250 V94 H196 V250"></path>
-        <path class="detail" d="M169 94 V250 M178 94 V250 M187 94 V250"></path>
-        <path d="M160 100 H196"></path>
-
-        <!-- Wilshire Grand, with its sail-shaped crown and spire -->
-        <path d="M204 250 V82 Q224 76 246 54 V250"></path>
-        <path d="M242 58 V20"></path>
-        <path d="M204 92 Q224 87 246 66"></path>
-        <path class="detail" d={floors(204, 246, 100, 11)}></path>
-
-        <!-- US Bank Tower, with its stepped crown -->
-        <path d="M256 250 V82 H296 V250"></path>
-        <path d="M260 82 V72 H292 V82 M264 72 V62 H288 V72 M269 62 V53 H283 V62"></path>
-        <path d="M276 53 V46"></path>
-        <path class="detail" d="M266 82 V250 M276 82 V250 M286 82 V250"></path>
-        <path d="M256 120 H296 M256 160 H296"></path>
-
-        <!-- Two California Plaza -->
-        <path d="M306 250 V118 L320 104 L334 118 V250"></path>
-        <path class="detail" d={floors(306, 334, 118, 10)}></path>
-
-        <!-- Gas Company Tower, with its rounded crown -->
-        <path d="M342 250 V140 Q357 128 372 140 V250"></path>
-        <path class="detail" d="M352 136 V250 M362 136 V250"></path>
-
-        <!-- Lower blocks -->
-        <path d="M378 250 V188 H404 V250"></path>
-        <path d="M52 250 V198 H84 V250"></path>
-        <path class="detail" d={floors(52, 84, 198, 10)}></path>
-      </g>
-
-      <!-- Freeway -->
-      <g class="solid">
-        <path d="M380 230 H600 V236 H380 Z"></path>
-      </g>
-      <path class="detail" d={freewayPillars}></path>
-
-      <!-- Palm trees -->
-      {palms.map((d) => <path d={d} />)}
-
-      <!-- Ground -->
-      <path d="M0 250 H600"></path>
+    <!-- San Gabriel Mountains -->
+    <g class="far">
+      <path d="M0 196 C40 184 70 170 110 170 C150 170 172 158 210 148 C250 138 280 152 312 144 C350 136 382 126 420 138 C460 150 500 160 540 166 C570 170 590 176 600 178"></path>
+      <path class="detail" d="M196 152 L214 172 M232 146 L242 160 M304 146 L292 166 M392 130 L404 150 M420 138 L414 156 M470 154 L482 170"></path>
     </g>
+
+    <!-- Back row of towers -->
+    <g class="back solid">
+      <path d="M222 250 V158 H240 V250 Z"></path>
+      <path d="M284 250 V128 H304 V250 Z"></path>
+      <path d="M338 250 V112 L346 104 L354 112 V250 Z"></path>
+      <path d="M402 250 V142 H414 V250 Z"></path>
+      <path d="M440 250 V164 H458 V250 Z"></path>
+      <path d="M512 250 V184 H532 V250 Z"></path>
+    </g>
+
+    <!-- Griffith Park hill and the observatory on its crest -->
+    <g class="mid solid">
+      <path d="M0 216 C24 206 52 186 78 179 C86 177 134 177 142 179 C168 186 210 208 252 228 C272 238 290 246 300 250 H0 Z"></path>
+      {observatory.body.map((d) => <path d={d} />)}
+    </g>
+    <path class="mid detail" d={observatory.detail}></path>
+
+    <!-- Downtown -->
+    <g class="solid">
+      <!-- 777 Tower -->
+      <path d="M192 250 V146 Q205 132 218 146 V250 Z"></path>
+      <!-- Two California Plaza -->
+      <path d="M228 250 V124 L233 118 H249 L254 124 V250 Z"></path>
+      <path d="M235 118 L241 108 L247 118"></path>
+      <!-- Aon Center -->
+      <path d="M264 250 V92 H298 V250 Z"></path>
+      <!-- Wilshire Grand -->
+      <path d="M308 250 V90 C322 88 338 80 350 62 V250 Z"></path>
+      <!-- US Bank Tower: side wings, shaft, setback, glass crown, helipad ring -->
+      <path d="M356 250 V148 H362 V250 Z"></path>
+      <path d="M396 250 V132 H402 V250 Z"></path>
+      <path d="M362 250 V100 H396 V250 Z"></path>
+      <path d="M365 100 V86 H393 V100 Z"></path>
+      <path d="M368 86 V72 H390 V86 Z"></path>
+      <path d="M366 72 V69 H392 V72 Z"></path>
+      <!-- Gas Company Tower -->
+      <path d="M410 250 V134 H414 V124 Q423 112 432 124 V134 H436 V250 Z"></path>
+      <!-- City National Plaza -->
+      <path d="M446 250 V152 H466 V250 Z"></path>
+      <path d="M470 250 V152 H490 V250 Z"></path>
+      <!-- Lower blocks -->
+      <path d="M498 250 V170 H522 V250 Z"></path>
+      <path d="M530 250 V200 H562 V250 Z"></path>
+      <path d="M568 250 V214 H600 V250 Z"></path>
+    </g>
+    <path d="M346 66 V18"></path>
+    <path
+      class="detail"
+      d={[
+        mullions(192, 218, 140, 6.5),
+        floors(228, 254, 124, 7),
+        "M266.5 92 V250 M295.5 92 V250 M264 97 H298",
+        mullions(266.5, 295.5, 97, 3.6),
+        "M308 101 C322 99 338 91 350 74",
+        floors(308, 350, 104, 7),
+        mullions(362, 396, 100, 8.5),
+        mullions(368, 390, 72, 4.4, 86),
+        mullions(410, 436, 134, 6.5),
+        floors(446, 466, 152, 6),
+        floors(470, 490, 152, 6),
+        floors(498, 522, 170, 8),
+        mullions(530, 562, 200, 8),
+      ].join(" ")}
+    ></path>
+
+    <!-- Palms -->
+    {
+      laPalms.map(({ trunk, rings, leaves }) => (
+        <g>
+          <path d={trunk} />
+          <path class="detail" d={rings} />
+          <g class="solid">{leaves.map((d) => <path d={d} />)}</g>
+        </g>
+      ))
+    }
+
+    <!-- Ground -->
+    <path d="M0 250 H600"></path>
   </svg>
 
-  <!-- Seattle: drawn with the Space Needle on the left, mirrored so it sits on the outer edge -->
+  <!-- Seattle -->
   <svg
     class="skyline skyline-right w-[48%] max-w-[680px] text-blue-500 dark:text-blue-400"
     viewBox="0 0 600 280"
     fill="none"
     stroke="currentColor"
-    stroke-width="1.4"
+    stroke-width="1.3"
     stroke-linejoin="round"
     stroke-linecap="round"
   >
-    <g transform="translate(600 0) scale(-1 1)">
-      <!-- Mount Rainier -->
-      <path class="far" d="M220 250 L300 168 Q320 148 340 144 Q356 141 372 154 L420 196 L500 250"></path>
-      <path class="far" d="M300 168 L312 180 L318 172 L330 186 L340 170 L350 184 L360 164 L372 154"></path>
-      <path class="far detail" d="M334 148 L326 166 M350 146 L356 166 M318 190 L310 214 M392 178 L404 206"></path>
-
-      <!-- Space Needle -->
-      <g class="solid">
-        <path d={needle.house}></path>
-        <path d={needle.roof}></path>
-      </g>
-      {needle.legs.map((d) => <path d={d} />)}
-      <path class="detail" d={needle.core}></path>
-      <path d={needle.braces}></path>
-      <path class="detail" d={needle.windows}></path>
-      <path d={needle.halo}></path>
-      <path d={needle.crown}></path>
-      <path d={needle.spire}></path>
-
-      <!-- Great Wheel -->
-      <circle cx={WX} cy={WY} r={WR}></circle>
-      <circle class="detail" cx={WX} cy={WY} r={WR - 6}></circle>
-      <path class="detail" d={wheelSpokes}></path>
-      <circle cx={WX} cy={WY} r="3"></circle>
-      {gondolas.map(([x, y]) => <circle class="detail" cx={x} cy={y} r="1.8" />)}
-      <path d={`M${WX - 10} ${GROUND} L${WX} ${WY} L${WX + 10} ${GROUND}`}></path>
-
-      <g class="solid">
-        <!-- Smith Tower -->
-        <path d="M184 250 V172 H210 V250"></path>
-        <path d="M187 172 L197 140 L207 172"></path>
-        <path d="M197 140 V128"></path>
-        <path class="detail" d={floors(184, 210, 172, 10)}></path>
-
-        <!-- Office block -->
-        <path d="M216 250 V148 H250 V250"></path>
-        <path class="detail" d={floors(216, 250, 148, 10)}></path>
-
-        <!-- Columbia Center, stepped -->
-        <path d="M258 250 V112 H266 V86 H272 V58 H298 V74 H304 V96 H312 V250"></path>
-        <path d="M278 58 V44 M292 58 V50"></path>
-        <path class="detail" d="M285 58 V250 M272 86 V250 M298 74 V250"></path>
-        <path class="detail" d={floors(258, 312, 112, 12)}></path>
-
-        <!-- Rainier Square Tower, with its curved base -->
-        <path d="M318 250 Q332 210 322 176 V82 H350 V250"></path>
-        <path class="detail" d="M336 82 V250"></path>
-        <path class="detail" d={floors(324, 350, 82, 11, 176)}></path>
-
-        <!-- 1201 Third Avenue, with its stepped crown -->
-        <path d="M360 250 V104 L366 98 H370 L376 90 H380 L386 98 H390 L396 104 V250"></path>
-        <path d="M378 90 V74"></path>
-        <path class="detail" d="M369 104 V250 M387 104 V250"></path>
-        <path class="detail" d={floors(360, 396, 104, 12)}></path>
-
-        <!-- Lower blocks -->
-        <path d="M404 250 V162 H432 V250"></path>
-        <path class="detail" d={floors(404, 432, 162, 10)}></path>
-        <path d="M438 250 V184 H470 V250"></path>
-        <path d="M476 250 V200 H500 V176 H514 V250"></path>
-        <path d="M520 250 V214 H556 V250"></path>
-      </g>
-
-      <!-- Waterline, ripples and a ferry -->
-      <path d="M0 250 H600"></path>
-      <path class="far" d="M20 260 H60 M120 266 H180 M230 258 H290 M330 266 H380 M520 262 H580"></path>
-      <g class="solid">
-        <path d="M424 256 L432 266 H496 L504 256 Z"></path>
-        <path d="M436 256 V250 H492 V256"></path>
-        <path d="M446 250 V244 H482 V250"></path>
-        <path d="M462 244 V237 H468 V244"></path>
-      </g>
-      <path class="detail" d="M440 253 H488"></path>
+    <!-- Mount Rainier -->
+    <g class="rainier">
+      <path class="snow" d={snowcap}></path>
+      <path d={rainier}></path>
+      <path class="detail" d={rainierRidges}></path>
     </g>
+
+    <!-- Back row of towers -->
+    <g class="back solid">
+      <path d="M84 250 V166 H112 V250 Z"></path>
+      <path d="M140 250 V132 H160 V250 Z"></path>
+      <path d="M238 250 V118 H264 V250 Z"></path>
+      <path d="M326 250 V140 H346 V250 Z"></path>
+      <path d="M356 250 V170 H372 V250 Z"></path>
+    </g>
+
+    <!-- Downtown -->
+    <g class="solid">
+      <!-- Lower blocks toward the centre -->
+      <path d="M10 250 V212 H40 V250 Z"></path>
+      <path d="M46 250 V196 H80 V250 Z"></path>
+      <path d="M86 250 V186 H114 V250 Z"></path>
+      <!-- 1201 Third Avenue, with its stepped crown -->
+      <path d="M120 250 V112 L126 106 H130 L136 98 H140 L146 106 H150 L152 112 V250 Z"></path>
+      <!-- Rainier Square Tower, with its curved base -->
+      <path d="M160 250 Q176 210 166 176 V80 H190 V250 Z"></path>
+      <!-- Columbia Center, in three stepped tiers -->
+      <path d="M200 250 V110 H210 V80 H218 V46 H240 V66 H248 V98 H258 V250 Z"></path>
+      <!-- Two Union Square -->
+      <path d="M266 250 V112 L272 104 H286 L292 112 V250 Z"></path>
+      <!-- Smith Tower: base block, shaft, pyramid top -->
+      <path d="M296 250 V196 H328 V250 Z"></path>
+      <path d="M300 196 V150 H324 V196 Z"></path>
+      <path d="M304 150 V128 H320 V150 Z"></path>
+      <path d="M304 128 L312 104 L320 128 Z"></path>
+      <!-- Office tower -->
+      <path d="M334 250 V124 L340 118 H362 V250 Z"></path>
+      <!-- Glass tower with bulging sides -->
+      <path d="M370 250 C366 200 368 152 376 122 H392 C398 152 400 200 396 250 Z"></path>
+      <!-- Lower blocks -->
+      <path d="M404 250 V190 H436 V250 Z"></path>
+    </g>
+    <path d="M140 98 V82 M224 46 V32 M234 46 V36 M312 104 V96"></path>
+    <path
+      class="detail"
+      d={[
+        floors(10, 40, 212, 9),
+        floors(46, 80, 196, 9),
+        floors(86, 114, 186, 9),
+        "M130 106 V250 M140 98 V250",
+        floors(120, 152, 112, 8),
+        "M178 80 V250",
+        floors(166, 190, 80, 7, 176),
+        "M210 110 V250 M218 80 V250 M240 66 V250 M248 98 V250 M229 46 V250",
+        floors(200, 258, 110, 7),
+        floors(218, 240, 46, 7, 110),
+        floors(266, 292, 112, 7),
+        "M279 104 V250",
+        floors(300, 324, 150, 6, 196),
+        floors(304, 320, 128, 5, 150),
+        mullions(296, 328, 196, 8),
+        floors(334, 362, 124, 7),
+        "M383 122 V250 M376 140 V250 M390 140 V250",
+        floors(404, 436, 190, 9),
+      ].join(" ")}
+    ></path>
+
+    <!-- Waterline, ripples and a ferry -->
+    <path d="M0 250 H600"></path>
+    <path class="far" d="M12 259 H48 M80 265 H130 M180 258 H232 M266 266 H320 M440 262 H500 M520 268 H580"></path>
+    <g class="solid">
+      <path d="M332 257 L340 267 H410 L418 257 Z"></path>
+      <path d="M342 257 V251 H408 V257 Z"></path>
+      <path d="M352 251 V245 H396 V251 Z"></path>
+      <path d="M370 245 V238 H377 V245 Z"></path>
+    </g>
+    <path class="detail" d={`${mullions(352, 396, 246.5, 4, 250)} M344 254 H406`}></path>
+
+    <!-- Great Wheel, on a pier -->
+    <g class="solid">
+      <path d="M438 250 V246 H504 V250 Z"></path>
+    </g>
+    <path class="detail" d="M444 250 V258 M456 250 V258 M468 250 V258 M480 250 V258 M492 250 V258 M500 250 V258"></path>
+    <circle cx={WX} cy={WY} r={WR}></circle>
+    <circle class="detail" cx={WX} cy={WY} r={WR - 3}></circle>
+    <path class="detail" d={wheelSpokes}></path>
+    <circle cx={WX} cy={WY} r="3"></circle>
+    {gondolas.map(([x, y]) => <circle class="detail" cx={x} cy={y} r="1.7" />)}
+    <path d={`M${WX - 13} 246 L${WX} ${WY} L${WX + 13} 246 M${WX - 8} 232 H${WX + 8}`}></path>
+
+    <!-- Space Needle -->
+    <path class="detail" d={needle.core}></path>
+    <g class="solid">
+      {needleLegs.map((d) => <path d={d} />)}
+      <path d={needle.deck}></path>
+      <path d={needle.underside}></path>
+      <path d={needle.halo}></path>
+      <path d={needle.level}></path>
+      <path d={needle.roof}></path>
+      <path d={needle.cap}></path>
+      <path d={needle.top}></path>
+    </g>
+    <path d={`${needle.waist} ${needle.plinth} ${needle.spire}`}></path>
+    <path class="detail" d={needle.windows}></path>
   </svg>
 </div>
 
@@ -255,21 +386,41 @@ const freewayPillars = Array.from({ length: 8 }, (_, i) => 390 + i * 30)
   }
 
   .skyline .far {
+    opacity: 0.45;
+  }
+
+  .skyline .rainier {
+    opacity: 0.6;
+  }
+
+  .skyline .rainier .snow {
+    fill: currentColor;
+    fill-opacity: 0.22;
+    stroke-width: 0.7;
+    stroke-opacity: 0.7;
+  }
+
+  .skyline .back {
+    stroke-width: 1;
     opacity: 0.55;
   }
 
+  .skyline .mid {
+    opacity: 0.8;
+  }
+
   .skyline .detail {
-    stroke-width: 0.8;
-    opacity: 0.6;
+    stroke-width: 0.7;
+    opacity: 0.55;
   }
 
   /* Fade each city out toward the centre of the page. */
   .skyline-left {
-    mask-image: linear-gradient(to right, black 45%, transparent 100%);
+    mask-image: linear-gradient(to right, black 50%, transparent 100%);
   }
 
   .skyline-right {
-    mask-image: linear-gradient(to left, black 45%, transparent 100%);
+    mask-image: linear-gradient(to left, black 50%, transparent 100%);
   }
 
   @media (prefers-reduced-motion: no-preference) {
