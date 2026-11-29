@@ -1,0 +1,11 @@
+.git
+.gitignore
+.githooks
+.github
+.astro
+.env
+.env.*
+.local
+node_modules
+dist
+*.md
