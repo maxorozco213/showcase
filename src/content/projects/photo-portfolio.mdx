@@ -18,19 +18,26 @@ Photo bytes never enter the Astro build, and a failed generation never replaces 
 
 ## Architecture
 
+Album permissions use the canonical slug generated from each import directory. The same value is stored in Postgres and compared with each password's grants, and the frontend never reads the password file or performs the authorization query.
+
 <Diagram
-  title="Runtime architecture"
-  caption=""
+  title="Access and data flow"
+  caption="The Go middleware authorizes every page and media request; Astro only renders data that has already been filtered for the signed-in visitor."
   code={`
 flowchart LR
-  browser([Browser]) --> tunnel[Cloudflare Tunnel] --> nginx[Nginx]
-  nginx -->|pages| astro[Astro SSR]
-  nginx -->|"/media/*"| api[Go API]
-  astro --> api
-  api --> pg[(Postgres)]
-  api --> garage[(Garage S3)]
-  library[Windows photo library] --> publisher[WSL publisher] -->|SSH tunnel| api
-  imports["./imports"] --> generator[Node/Sharp generator] --> api
+    subgraph Local["Local machine"]
+        I["Photo folder tree"] -->|slugged album paths| G[Generator]
+        G -->|Sharp| T["1600px WebP thumbnails<br/>reused when unchanged"]
+    end
+    B[Browser] -->|access cookie| SSR["Astro SSR"]
+    B -->|"/media/* via Nginx"| A["Go auth middleware"]
+    SSR -->|forwarded cookie| A
+    G -->|"publish over SSH tunnel<br/>SITE_PASSWORD"| A
+    T -->|"upload with originals"| A
+    A -->|principal + scoped SQL| DB[("Postgres catalog<br/>albums.path<br/>photos.filesystem_album_path")]
+    A -->|filtered JSON<br/>showNavigation / albums / photos| SSR
+    SSR -->|rendered HTML| B
+    A -->|"store uploads<br/>authorized lookup"| M[Garage media]
 `}
 />
 
