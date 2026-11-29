@@ -67,7 +67,7 @@
   --font-sans: var(--font-sans);
   --font-serif: var(--font-serif);
   --font-mono: var(--font-mono);
-  /* Handwritten face for the name in the hero, matching the photo portfolio's header. */
+  /* Handwritten face for the name in the hero, matching the Hawk's Eye header. */
   --font-name: 'Caveat', cursive;
 
   --animate-accordion-down: accordion-down 0.2s ease-out;

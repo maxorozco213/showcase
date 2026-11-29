@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",
-    "mermaid": "^12.4.0"
+    "mermaid": "^12.4.0",
+    "monaco-editor": "^0.58.0"
   }
 }

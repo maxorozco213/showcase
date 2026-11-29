@@ -1,0 +1,378 @@
+---
+/**
+ * Browse a project's GitHub repository: a file tree beside a read-only Monaco
+ * editor. Nothing is fetched or loaded until the browser receives a
+ * "repobrowser:open" event (the project page sends it when the Code tab is
+ * first shown), so pages that never open the tab pay nothing for it.
+ *
+ *   <RepoBrowser repoUrl="https://github.com/owner/repo" />
+ *
+ * Only public repositories can be shown: the tree comes from the GitHub REST
+ * API without a token, and files from raw.githubusercontent.com.
+ */
+import type { GitHubRepo } from "@/lib/github";
+
+interface Props {
+  repo: GitHubRepo;
+}
+
+const { repo } = Astro.props;
+const repoUrl = `https://github.com/${repo.owner}/${repo.repo}`;
+---
+
+<section
+  class="repo-browser rounded-md border border-border/60 bg-card overflow-hidden"
+  data-repo-browser
+  data-owner={repo.owner}
+  data-repo={repo.repo}
+  aria-label={`Source code of ${repo.owner}/${repo.repo}`}
+>
+  <div class="flex items-center justify-between gap-3 border-b border-border/60 pl-4 pr-1.5 py-1.5">
+    <div class="flex min-w-0 items-center gap-2 text-xs font-mono">
+      <span class="shrink-0 text-muted-foreground">{repo.repo}</span>
+      <span class="shrink-0 text-muted-foreground/50">/</span>
+      <span class="truncate text-foreground" data-repo-path></span>
+      <span class="shrink-0 text-muted-foreground/70" data-repo-size></span>
+    </div>
+    <a
+      href={repoUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="shrink-0 rounded-md px-2 py-1 text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+      data-repo-github
+    >
+      Open on GitHub
+    </a>
+  </div>
+
+  <div class="repo-body grid md:grid-cols-[16rem_minmax(0,1fr)]">
+    <nav
+      class="repo-tree max-h-56 md:max-h-none overflow-auto border-b md:border-b-0 md:border-r border-border/60 py-2 text-sm"
+      aria-label="Files"
+      data-repo-tree
+    >
+    </nav>
+
+    <div class="relative min-h-0">
+      <div class="repo-editor h-full w-full" data-repo-editor></div>
+      <div
+        class="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-muted-foreground bg-card"
+        role="status"
+        data-repo-status
+      >
+        Loading code…
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .repo-body {
+    height: min(75vh, 48rem);
+  }
+
+  @media (max-width: 767px) {
+    .repo-body {
+      height: auto;
+      grid-template-rows: auto min(65vh, 36rem);
+    }
+  }
+
+  .repo-tree :global(.tree-item) {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.2rem 0.75rem 0.2rem calc(0.75rem + var(--depth, 0) * 0.875rem);
+    text-align: left;
+    white-space: nowrap;
+    color: var(--color-muted-foreground);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  .repo-tree :global(.tree-item:hover) {
+    color: var(--color-foreground);
+    background: color-mix(in oklab, var(--color-muted) 50%, transparent);
+  }
+
+  .repo-tree :global(.tree-item:focus-visible) {
+    outline: 1px solid var(--color-ring);
+    outline-offset: -1px;
+  }
+
+  .repo-tree :global(.tree-item[aria-current="true"]) {
+    color: var(--color-foreground);
+    background: color-mix(in oklab, var(--color-primary) 15%, transparent);
+  }
+
+  .repo-tree :global(.tree-chevron) {
+    flex-shrink: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    transition: transform 120ms;
+  }
+
+  .repo-tree :global(.tree-item[aria-expanded="true"] .tree-chevron) {
+    transform: rotate(90deg);
+  }
+
+  .repo-tree :global(.tree-spacer) {
+    flex-shrink: 0;
+    width: 0.75rem;
+  }
+
+  .repo-tree :global(.tree-note) {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.75rem;
+    color: var(--color-muted-foreground);
+  }
+</style>
+
+<script>
+  import {
+    MAX_VIEWABLE_BYTES,
+    blobUrl,
+    buildTree,
+    defaultFile,
+    formatBytes,
+    isBinaryPath,
+    languageForPath,
+    rawFileUrl,
+    treeApiUrl,
+    type GitHubRepo,
+    type GitTreeEntry,
+    type TreeNode,
+  } from "@/lib/github";
+  import type { CodeViewer } from "@/lib/monaco/viewer";
+
+  interface TreeData {
+    tree: TreeNode[];
+    truncated: boolean;
+  }
+
+  class RepoError extends Error {}
+
+  const CHEVRON =
+    '<svg class="tree-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>';
+
+  async function loadTree(repo: GitHubRepo): Promise<TreeData> {
+    const cacheKey = `repo-tree:${repo.owner}/${repo.repo}`;
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) return JSON.parse(cached) as TreeData;
+    } catch {}
+
+    let response: Response;
+    try {
+      response = await fetch(treeApiUrl(repo), {
+        headers: { Accept: "application/vnd.github+json" },
+      });
+    } catch {
+      throw new RepoError("Couldn't reach GitHub. Check your connection and try again.");
+    }
+
+    if (response.status === 404 || response.status === 409) {
+      throw new RepoError("This repository isn't public, so its code can't be shown here.");
+    }
+    if (response.status === 403 || response.status === 429) {
+      const reset = Number(response.headers.get("x-ratelimit-reset"));
+      const when = reset
+        ? ` Try again after ${new Date(reset * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`
+        : " Try again later.";
+      throw new RepoError(`GitHub's rate limit for this network has been reached.${when}`);
+    }
+    if (!response.ok) {
+      throw new RepoError(`GitHub returned an error (${response.status}).`);
+    }
+
+    const body = (await response.json()) as { tree: GitTreeEntry[]; truncated: boolean };
+    const data: TreeData = { tree: buildTree(body.tree), truncated: body.truncated };
+    try {
+      sessionStorage.setItem(cacheKey, JSON.stringify(data));
+    } catch {}
+    return data;
+  }
+
+  function findNode(nodes: TreeNode[], path: string): TreeNode | undefined {
+    for (const node of nodes) {
+      if (node.path === path) return node;
+      if (node.children && path.startsWith(`${node.path}/`)) return findNode(node.children, path);
+    }
+    return undefined;
+  }
+
+  function setupRepoBrowser(root: HTMLElement) {
+    const repo: GitHubRepo = { owner: root.dataset.owner!, repo: root.dataset.repo! };
+    const treeEl = root.querySelector<HTMLElement>("[data-repo-tree]")!;
+    const editorEl = root.querySelector<HTMLElement>("[data-repo-editor]")!;
+    const statusEl = root.querySelector<HTMLElement>("[data-repo-status]")!;
+    const pathEl = root.querySelector<HTMLElement>("[data-repo-path]")!;
+    const sizeEl = root.querySelector<HTMLElement>("[data-repo-size]")!;
+    const githubLink = root.querySelector<HTMLAnchorElement>("[data-repo-github]")!;
+
+    const contents = new Map<string, string>();
+    let viewer: CodeViewer | null = null;
+    let tree: TreeNode[] = [];
+    let current: string | null = null;
+    let started = false;
+    let request = 0;
+
+    const showStatus = (message: string | null) => {
+      statusEl.hidden = message === null;
+      statusEl.textContent = message ?? "";
+    };
+
+    const renderNodes = (nodes: TreeNode[], depth: number): HTMLUListElement => {
+      const list = document.createElement("ul");
+      list.setAttribute("role", depth === 0 ? "tree" : "group");
+      for (const node of nodes) {
+        const item = document.createElement("li");
+        item.setAttribute("role", "none");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "tree-item";
+        button.style.setProperty("--depth", String(depth));
+        button.setAttribute("role", "treeitem");
+        button.dataset.path = node.path;
+        button.title = node.path;
+
+        const label = document.createElement("span");
+        label.className = "truncate";
+        label.textContent = node.name;
+
+        if (node.type === "dir") {
+          button.setAttribute("aria-expanded", "false");
+          button.insertAdjacentHTML("afterbegin", CHEVRON);
+          button.append(label);
+          button.addEventListener("click", () => toggleDir(button, node, depth));
+        } else {
+          const spacer = document.createElement("span");
+          spacer.className = "tree-spacer";
+          button.append(spacer, label);
+          button.addEventListener("click", () => openFile(node.path));
+        }
+        item.append(button);
+        list.append(item);
+      }
+      return list;
+    };
+
+    const toggleDir = (button: HTMLButtonElement, node: TreeNode, depth: number, open?: boolean) => {
+      const expanded = open ?? button.getAttribute("aria-expanded") !== "true";
+      button.setAttribute("aria-expanded", String(expanded));
+      const item = button.parentElement!;
+      let group = item.querySelector<HTMLUListElement>(":scope > ul");
+      if (expanded && !group) {
+        group = renderNodes(node.children ?? [], depth + 1);
+        item.append(group);
+      }
+      if (group) group.hidden = !expanded;
+    };
+
+    /** Expands the folders above `path` and marks it as the open file. */
+    const reveal = (path: string) => {
+      const parts = path.split("/");
+      for (let i = 1; i < parts.length; i++) {
+        const dirPath = parts.slice(0, i).join("/");
+        const button = treeEl.querySelector<HTMLButtonElement>(`[data-path="${CSS.escape(dirPath)}"]`);
+        const node = findNode(tree, dirPath);
+        if (button && node) toggleDir(button, node, i - 1, true);
+      }
+      treeEl.querySelectorAll("[aria-current]").forEach((el) => el.removeAttribute("aria-current"));
+      const fileButton = treeEl.querySelector<HTMLElement>(`[data-path="${CSS.escape(path)}"]`);
+      fileButton?.setAttribute("aria-current", "true");
+      fileButton?.scrollIntoView({ block: "nearest" });
+    };
+
+    const openFile = async (path: string, { updateHash = true } = {}) => {
+      const node = findNode(tree, path);
+      if (!node || node.type !== "file") return;
+
+      const id = ++request;
+      current = path;
+      reveal(path);
+      pathEl.textContent = path;
+      sizeEl.textContent = node.size === undefined ? "" : formatBytes(node.size);
+      githubLink.href = blobUrl(repo, path);
+      if (updateHash) history.replaceState(null, "", `#code/${path}`);
+
+      if (isBinaryPath(path)) {
+        showStatus("This is a binary file. Open it on GitHub to view it.");
+        return;
+      }
+      if ((node.size ?? 0) > MAX_VIEWABLE_BYTES) {
+        showStatus("This file is too large to show here. Open it on GitHub to view it.");
+        return;
+      }
+
+      let content = contents.get(path);
+      if (content === undefined) {
+        showStatus("Loading file…");
+        try {
+          const response = await fetch(rawFileUrl(repo, path));
+          if (!response.ok) throw new Error(String(response.status));
+          content = await response.text();
+          contents.set(path, content);
+        } catch {
+          if (id === request) showStatus("Couldn't load this file from GitHub.");
+          return;
+        }
+      }
+      if (id !== request) return;
+
+      if (content.includes("\u0000")) {
+        showStatus("This is a binary file. Open it on GitHub to view it.");
+        return;
+      }
+      viewer?.show(path, content, languageForPath(path));
+      showStatus(null);
+    };
+
+    const start = async () => {
+      if (started) return;
+      started = true;
+      showStatus("Loading code…");
+
+      try {
+        const [treeData, { createCodeViewer }] = await Promise.all([
+          loadTree(repo),
+          import("@/lib/monaco/viewer"),
+        ]);
+        tree = treeData.tree;
+        viewer = createCodeViewer(editorEl);
+
+        treeEl.replaceChildren(renderNodes(tree, 0));
+        if (treeData.truncated) {
+          const note = document.createElement("p");
+          note.className = "tree-note";
+          note.textContent = "This repository is large, so some files are not listed.";
+          treeEl.append(note);
+        }
+
+        const fromHash = decodeURIComponent(location.hash).match(/^#code\/(.+)$/)?.[1];
+        const initial =
+          (fromHash && findNode(tree, fromHash)?.type === "file" ? fromHash : null) ?? defaultFile(tree);
+        if (initial) await openFile(initial, { updateHash: false });
+        else showStatus("This repository has no files to show.");
+      } catch (error) {
+        started = false;
+        if (error instanceof RepoError) {
+          showStatus(error.message);
+        } else {
+          showStatus("Couldn't load the code viewer.");
+          console.error(error);
+        }
+      }
+    };
+
+    root.addEventListener("repobrowser:open", start);
+    window.addEventListener("hashchange", () => {
+      const path = decodeURIComponent(location.hash).match(/^#code\/(.+)$/)?.[1];
+      if (viewer && path && path !== current) openFile(path, { updateHash: false });
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-repo-browser]").forEach(setupRepoBrowser);
+</script>

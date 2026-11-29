@@ -5,8 +5,10 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import Footer from "@/components/Footer.astro";
 import CodeViewer from "@/components/project/CodeViewer.astro";
 import Diagram from "@/components/project/Diagram.astro";
+import RepoBrowser from "@/components/project/RepoBrowser.astro";
 import { getProjects, type ProjectEntry } from "@/lib/projects";
 import { accentDot, accentGradient } from "@/lib/accents";
+import { parseGitHubRepo } from "@/lib/github";
 import { buttonClasses, toTestIdSlug } from "@/lib/ui";
 
 export const getStaticPaths = (async () => {
@@ -25,6 +27,9 @@ const { Content, headings } = await render(project);
 const toc = headings.filter((heading) => heading.depth === 2);
 const gradient = accentGradient(app.accentColor);
 const dotColor = accentDot(app.accentColor);
+const githubRepo = parseGitHubRepo(app.repoUrl);
+const tabClass =
+  "project-tab -mb-px px-1 py-3 text-sm font-medium border-b-2 border-transparent text-muted-foreground hover:text-foreground transition-colors";
 ---
 
 <BaseLayout title={`${app.name} | App Portfolio`} description={app.tagline}>
@@ -146,47 +151,159 @@ const dotColor = accentDot(app.accentColor);
       </header>
 
       {
-        app.imageUrl && (
-          <img
-            src={app.imageUrl}
-            alt={app.name}
-            class="w-full max-w-3xl rounded-md border border-border/60 mb-12"
-            data-testid="img-project"
-          />
+        githubRepo && (
+          <div class="project-tabs mb-10 flex gap-6 border-b border-border/60" role="tablist" data-project-tabs>
+            <button
+              type="button"
+              role="tab"
+              id="tab-overview"
+              aria-controls="panel-overview"
+              aria-selected="true"
+              class={tabClass}
+              data-project-tab="overview"
+              data-testid="tab-overview"
+            >
+              Overview
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-code"
+              aria-controls="panel-code"
+              aria-selected="false"
+              tabindex="-1"
+              class={tabClass}
+              data-project-tab="code"
+              data-testid="tab-code"
+            >
+              Code
+            </button>
+          </div>
         )
       }
 
-      <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-12">
-        <article class="writeup min-w-0" data-testid="section-writeup">
-          <Content components={{ CodeViewer, Diagram }} />
-        </article>
-
+      <div
+        id="panel-overview"
+        role={githubRepo ? "tabpanel" : undefined}
+        aria-labelledby={githubRepo ? "tab-overview" : undefined}
+        data-project-panel="overview"
+      >
         {
-          toc.length > 1 && (
-            <aside class="hidden lg:block" data-testid="section-toc">
-              <nav class="sticky top-8">
-                <p class="text-xs font-mono tracking-widest uppercase text-primary mb-3">
-                  On this page
-                </p>
-                <ul class="space-y-2 text-sm border-l border-border/60">
-                  {toc.map((heading) => (
-                    <li>
-                      <a
-                        href={`#${heading.slug}`}
-                        class="block -ml-px pl-4 border-l border-transparent text-muted-foreground hover:text-foreground hover:border-primary transition-colors"
-                      >
-                        {heading.text}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            </aside>
+          app.imageUrl && (
+            <img
+              src={app.imageUrl}
+              alt={app.name}
+              class="w-full max-w-3xl rounded-md border border-border/60 mb-12"
+              data-testid="img-project"
+            />
           )
         }
+
+        <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-12">
+          <article class="writeup min-w-0" data-testid="section-writeup">
+            <Content components={{ CodeViewer, Diagram }} />
+          </article>
+
+          {
+            toc.length > 1 && (
+              <aside class="hidden lg:block" data-testid="section-toc">
+                <nav class="sticky top-8">
+                  <p class="text-xs font-mono tracking-widest uppercase text-primary mb-3">
+                    On this page
+                  </p>
+                  <ul class="space-y-2 text-sm border-l border-border/60">
+                    {toc.map((heading) => (
+                      <li>
+                        <a
+                          href={`#${heading.slug}`}
+                          class="block -ml-px pl-4 border-l border-transparent text-muted-foreground hover:text-foreground hover:border-primary transition-colors"
+                        >
+                          {heading.text}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              </aside>
+            )
+          }
+        </div>
       </div>
+
+      {
+        githubRepo && (
+          <div
+            id="panel-code"
+            role="tabpanel"
+            aria-labelledby="tab-code"
+            data-project-panel="code"
+            data-testid="section-code"
+            hidden
+          >
+            <RepoBrowser repo={githubRepo} />
+          </div>
+        )
+      }
     </main>
 
     <Footer />
   </div>
 </BaseLayout>
+
+<style>
+  .project-tab[aria-selected="true"] {
+    color: var(--color-foreground);
+    border-bottom-color: var(--color-primary);
+  }
+
+  /* The tabs need JavaScript; without it the write-up is shown on its own. */
+  :global(html:not(.js)) .project-tabs {
+    display: none;
+  }
+</style>
+
+<script>
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-project-tab]"));
+  const panels = Array.from(document.querySelectorAll<HTMLElement>("[data-project-panel]"));
+
+  const select = (name: string, { focus = false, updateHash = false } = {}) => {
+    tabs.forEach((tab) => {
+      const selected = tab.dataset.projectTab === name;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      if (selected && focus) tab.focus();
+    });
+    panels.forEach((panel) => {
+      panel.hidden = panel.dataset.projectPanel !== name;
+    });
+
+    if (name === "code") {
+      // Loads the repository and Monaco the first time the tab is shown.
+      document.querySelector("[data-repo-browser]")?.dispatchEvent(new CustomEvent("repobrowser:open"));
+    }
+
+    if (updateHash) {
+      const onCode = location.hash.startsWith("#code");
+      if (name === "code" && !onCode) history.replaceState(null, "", "#code");
+      if (name !== "code" && onCode) history.replaceState(null, "", location.pathname + location.search);
+    }
+  };
+
+  const fromHash = () => (location.hash.startsWith("#code") ? "code" : "overview");
+
+  if (tabs.length > 0) {
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => select(tab.dataset.projectTab!, { updateHash: true }));
+      tab.addEventListener("keydown", (event) => {
+        const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+        if (!step) return;
+        event.preventDefault();
+        const next = tabs[(index + step + tabs.length) % tabs.length];
+        select(next.dataset.projectTab!, { focus: true, updateHash: true });
+      });
+    });
+
+    if (fromHash() === "code") select("code");
+    window.addEventListener("hashchange", () => select(fromHash()));
+  }
+</script>

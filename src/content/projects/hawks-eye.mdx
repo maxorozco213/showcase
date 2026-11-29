@@ -1,5 +1,5 @@
 ---
-name: Photo Portfolio
+name: "Hawk's Eye"
 tagline: Private photo galleries with atomic publishing
 description: A server-rendered photo portfolio with authenticated albums. A Node/Sharp generator scans the photo library, builds WebP thumbnails, and publishes catalog generations atomically, so a failed run never replaces the live catalog.
 category: Web Apps
@@ -47,4 +47,4 @@ flowchart LR
 - Go authenticates every request and serves the catalog and media APIs
 - Postgres stores the catalog, generation state, and a publication lease
 - Garage S3 stores originals and generated WebP thumbnails
-- Docker logs ship to System Health Hub through Grafana Alloy
+- Docker logs ship to System Watch through Grafana Alloy

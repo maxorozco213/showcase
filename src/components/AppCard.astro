@@ -2,6 +2,10 @@
 import type { App } from "@/lib/projects";
 import { accentDot, accentGradient } from "@/lib/accents";
 import { buttonClasses, toTestIdSlug } from "@/lib/ui";
+import CellarArt from "@/components/card-art/CellarArt.astro";
+import HawksEyeArt from "@/components/card-art/HawksEyeArt.astro";
+import ProjectScriptsArt from "@/components/card-art/ProjectScriptsArt.astro";
+import SystemWatchArt from "@/components/card-art/SystemWatchArt.astro";
 
 interface Props {
   app: App;
@@ -13,6 +17,16 @@ const { app, index } = Astro.props;
 const gradient = accentGradient(app.accentColor);
 const dotColor = accentDot(app.accentColor);
 const detailsUrl = `/projects/${app.id}`;
+
+// Card illustrations, keyed by project id (the .mdx file name). A project with
+// an imageUrl shows its image instead; one with neither gets its accent gradient.
+const cardArt: Record<string, typeof CellarArt> = {
+  cellar: CellarArt,
+  "hawks-eye": HawksEyeArt,
+  projectsripts: ProjectScriptsArt,
+  "system-watch": SystemWatchArt,
+};
+const Art = cardArt[app.id];
 ---
 
 <div
@@ -33,6 +47,10 @@ const detailsUrl = `/projects/${app.id}`;
             class="w-full h-full object-cover"
             data-testid={`img-app-${app.id}`}
           />
+        ) : Art ? (
+          <div class="w-full h-full" data-testid={`art-app-${app.id}`}>
+            <Art />
+          </div>
         ) : (
           <div class={`w-full h-full bg-linear-to-br ${gradient} opacity-20`}></div>
         )
