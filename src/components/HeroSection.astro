@@ -2,8 +2,6 @@
 import Skylines from "@/components/skylines/Skylines.astro";
 import { buttonClasses, cx } from "@/lib/ui";
 
-const accentGradient = "from-violet-600 via-purple-500 to-fuchsia-500";
-
 const socialLinks = [
   { href: "https://github.com/maxorozco213", label: "GitHub" },
   { href: "https://www.linkedin.com/in/maximilian-h-orozco/", label: "LinkedIn" },
@@ -33,9 +31,9 @@ const socialLinks = [
       data-testid="text-hero-title"
     >
       <span class="text-foreground">Maximilian Hawk </span>
-      <!-- <span class={`bg-linear-to-r ${accentGradient} bg-clip-text text-transparent px-[0.08em] -mx-[0.08em]`}>
+      {/* <span class="bg-linear-to-r from-violet-600 via-purple-500 to-fuchsia-500 bg-clip-text text-transparent px-[0.08em] -mx-[0.08em]">
         Hawk
-      </span> -->
+      </span> */}
       <br />
       <span class="text-foreground">Orozco</span>
     </h1>

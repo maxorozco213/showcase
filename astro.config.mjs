@@ -43,6 +43,13 @@ export default defineConfig({
     },
   },
   vite: {
+    build: {
+      // Monaco (~3.4 MB, the Code tab) and Mermaid with its layout engines
+      // (up to ~1.5 MB per chunk, diagrams) are far over Vite's 500 kB default.
+      // Both load only through dynamic import(), never with a page, so the
+      // limit sits just above Monaco instead.
+      chunkSizeWarningLimit: 3500,
+    },
     plugins: [tailwindcss(), lazyMonacoCss()],
     resolve: {
       alias: {
