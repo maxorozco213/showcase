@@ -190,6 +190,12 @@ const iconButton =
       startOnLoad: false,
       theme: "base",
       fontFamily: styles.getPropertyValue("--font-sans").trim() || "sans-serif",
+      // Mermaid 12 defaults to the ELK layout engine, which downloads about
+      // 450 KB (gzipped) on every page with a diagram. Mermaid's built-in
+      // "layered" engine gives the same orthogonal layouts in about 60 KB
+      // (uncompressed). Dagre is smaller still, but tangles larger diagrams
+      // such as System Watch's.
+      layout: "layered",
       // Render at natural size; the inline view scrolls and full screen scales it.
       flowchart: { useMaxWidth: false },
       sequence: { useMaxWidth: false },

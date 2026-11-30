@@ -1,0 +1,6 @@
+{
+  "components": {
+    "Diagram": "./.mdx-preview/Diagram.js",
+    "CodeViewer": "./.mdx-preview/CodeViewer.js"
+  }
+}

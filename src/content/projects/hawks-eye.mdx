@@ -27,7 +27,7 @@ Album permissions use the canonical slug generated from each import directory. T
 flowchart LR
     subgraph Local["Local machine"]
         I["Photo folder tree"] -->|slugged album paths| G[Generator]
-        G -->|Sharp| T["1600px WebP thumbnails<br/>reused when unchanged"]
+        G -->|Sharp| T["1600px WebP thumbnail cache"]
     end
     B[Browser] -->|access cookie| SSR["Astro SSR"]
     B -->|"/media/* via Nginx"| A["Go auth middleware"]

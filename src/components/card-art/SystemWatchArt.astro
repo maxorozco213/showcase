@@ -32,6 +32,7 @@ const color: Record<Day, string> = { up: "#34d399", slow: "#fbbf24", down: "#f87
     {
       monitors.map((monitor, row) => (
         <g transform={`translate(0 ${28 + row * 26})`}>
+          <circle cx="3.5" cy="-3.5" r="3.5" fill={color[monitor.status]} class="ping" style={`--row:${row}`} />
           <circle cx="3.5" cy="-3.5" r="3.5" fill={color[monitor.status]} />
           <text x="14" class="mono name">{monitor.name}</text>
           {monitor.days.map((day, i) => (
@@ -96,5 +97,34 @@ const color: Record<Day, string> = { up: "#34d399", slow: "#fbbf24", down: "#f87
 
   .rule.faint {
     opacity: 0.6;
+  }
+
+  .ping {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ping {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    /* Checks run down the list: each status dot pings in turn. */
+    :global([data-app-card]:hover) .ping {
+      animation: sw-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+      animation-delay: calc(var(--row) * 160ms);
+    }
+  }
+
+  @keyframes sw-ping {
+    0% {
+      scale: 1;
+      opacity: 0.75;
+    }
+    75%,
+    100% {
+      scale: 2.6;
+      opacity: 0;
+    }
   }
 </style>
